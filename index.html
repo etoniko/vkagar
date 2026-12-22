@@ -7832,6 +7832,39 @@ class Cell {
                 );
                 ctx.restore();
             }
+
+            // эффект лимита массы (как «Limit effect» на agar.su): второй слой поверх клетки.
+            // Включается при массе ≥ 22400, плавно проявляется и плавно гаснет при снижении массы к 22000.
+            if (game.showSkin && this.id !== 0 && !this.isEjected) {
+                const LIMIT_ON = 22400, LIMIT_OFF = 22000;
+                const lm = Math.floor(this.size * this.size * 0.01);
+                let target = (lm - LIMIT_OFF) / (LIMIT_ON - LIMIT_OFF);
+                target = target < 0 ? 0 : (target > 1 ? 1 : target);
+                const nowT = game.timestamp || (typeof performance !== "undefined" ? performance.now() : Date.now());
+                if (this._limitAlpha == null) { this._limitAlpha = target; this._limitT = nowT; }
+                const dtw = Math.max(0, Math.min(100, nowT - this._limitT));
+                this._limitT = nowT;
+                // экспоненциальное сглаживание по времени (не зависит от FPS): ~0.5 c на появление/исчезновение
+                this._limitAlpha += (target - this._limitAlpha) * (1 - Math.exp(-dtw / 150));
+                if (this._limitAlpha > 0.005) {
+                    if (!Game._limitImg) {
+                        const li = new Image();
+                        li.src = "./img/limit.png";
+                        Game._limitImg = li;
+                    }
+                    const limg = Game._limitImg;
+                    if (limg.complete && limg.naturalWidth > 0) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, renderSize, 0, Math.PI * 2);
+                        ctx.clip();
+                        ctx.globalAlpha = Math.max(0, Math.min(1, this._limitAlpha));
+                        const es = renderSize * 2; // как на agar.su: картинка 2×размера клетки, видимая часть — кольцо у края
+                        ctx.drawImage(limg, this.x - es / 2, this.y - es / 2, es, es);
+                        ctx.restore();
+                    }
+                }
+            }
         }
 
         if (game.showStickers && this.stickerActive && this.currentSticker && !this.isFood && !this.isVirus && !this.isEjected) {
