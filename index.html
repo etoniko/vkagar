@@ -72,11 +72,13 @@
         try { params = new URLSearchParams(location.search); } catch (e) {}
         var hasVkParams = !!(params && (
             params.has("vk_app_id") || params.has("vk_user_id") ||
-            params.has("vk_platform") || params.has("sign")
+            params.has("vk_platform") || params.has("sign") ||
+            params.has("vk_ok_app_id") || params.has("vk_ok_user_id") ||
+            params.get("vk_client") === "ok"
         ));
         var refHost = "";
         try { refHost = new URL(document.referrer || "").hostname.toLowerCase(); } catch (e) {}
-        var fromVk = /(^|\.)(vk\.com|vk\.ru|vk\.me|userapi\.com)$/.test(refHost);
+        var fromVk = /(^|\.)(vk\.com|vk\.ru|vk\.me|userapi\.com|ok\.ru)$/.test(refHost);
         isVk = hasVkParams || (inFrame && fromVk);
         window.__VK_MODE__ = isVk;
         if (isVk) {
