@@ -4236,6 +4236,49 @@ const SERVERS = {
     tournament: "ms.agar.su:6002"
 };
 
+const ONLINE_HUB_URL = "https://api.agar.su/online";
+const ONLINE_POLL_MS = 5000;
+const AUTO_SERVER_KEYS = ["ffa", "exp", "ms"];
+const SERVER_OPTION_LABELS = {
+    ffa: "FFA",
+    exp: "EXP",
+    ms: "MegaSplit",
+    pvp1: "PvP"
+};
+
+// На agar.su в /online у сервера два счётчика: playing и no_playing.
+// Для интерфейса складываем их — показываем общее число без разделения.
+function getServerOnlineTotal(row) {
+    if (!row) return 0;
+    const playing = Math.max(0, Number(row.playing) || 0);
+    const watching = Math.max(0, Number(row.no_playing) || 0);
+    return playing + watching;
+}
+
+// Автовыбор сервера по умолчанию: самый свободный из ffa / exp / ms.
+// При равенстве остаёмся на текущем сервере, чтобы выбор не дёргался.
+function pickLeastLoadedServer(rows, currentKey) {
+    const totals = {};
+    (rows || []).forEach(function (row) {
+        if (!row || !row.id || AUTO_SERVER_KEYS.indexOf(row.id) === -1) return;
+        totals[row.id] = getServerOnlineTotal(row);
+    });
+    let bestKey = null;
+    let bestCount = Infinity;
+    AUTO_SERVER_KEYS.forEach(function (key) {
+        if (!Object.prototype.hasOwnProperty.call(totals, key)) return;
+        if (totals[key] < bestCount) {
+            bestCount = totals[key];
+            bestKey = key;
+        }
+    });
+    if (!bestKey) return null;
+    if (currentKey && Object.prototype.hasOwnProperty.call(totals, currentKey) && totals[currentKey] === bestCount) {
+        return currentKey;
+    }
+    return bestKey;
+}
+
 function resolveServerUrl(arg) {
     if (!arg) return SERVERS.ffa;
     return SERVERS[arg] || arg;
@@ -4823,26 +4866,50 @@ setSpect() {
         const hash = rawHash ? resolveServerKey(rawHash) : "ffa";
         let url = SERVERS[hash] || SERVERS[rawHash] || SERVERS.ffa;
         syncGamemodeUI(hash);
-        if (!rawHash || rawHash !== hash || !SERVERS[rawHash]) {
+        // Без явного сервера в адресе оставляем URL чистым: тогда при перезагрузке
+        // снова сработает автовыбор по онлайну, а не жёсткая привязка к #ffa.
+        if (rawHash && (rawHash !== hash || !SERVERS[rawHash])) {
             this.updateServerHash(url);
         }
-        if (url === this.CONNECTION_URL) return;
-        this.CONNECTION_URL = url;
-        if (reconnect && this.ma && (this.connectShown || this.wsIsOpen())) {
-            this.userNickName = null;
-            this.connectShown = true;
-            this.hideDisconnected();
-            document.querySelector("#connecting").style.display = "block";
-            setConnectingUI("Подключение к серверу…", 5);
-            this.showConnecting();
+        if (url !== this.CONNECTION_URL) {
+            this.CONNECTION_URL = url;
+            if (reconnect && this.ma && (this.connectShown || this.wsIsOpen())) {
+                this.userNickName = null;
+                this.connectShown = true;
+                this.hideDisconnected();
+                document.querySelector("#connecting").style.display = "block";
+                setConnectingUI("Подключение к серверу…", 5);
+                this.showConnecting();
+            }
+        }
+        // Меняем режим автовыбора уже после применения сервера из адреса,
+        // чтобы прошлый CONNECTION_URL не перетёр только что выбранный сервер.
+        if (window.AgarOnline && typeof window.AgarOnline.setAuto === "function") {
+            window.AgarOnline.setAuto(!rawHash);
+            if (!rawHash && typeof window.AgarOnline.refresh === "function") {
+                window.AgarOnline.refresh();
+            }
         }
     }
-    setServer(arg) {
+    setServer(arg, manual) {
         const url = resolveServerUrl(arg);
-        if (url === this.CONNECTION_URL) return;
+        const key = SERVERS[arg] ? arg : resolveServerKey(url);
+        const isManual = manual !== false;
+        if (isManual && window.AgarOnline && typeof window.AgarOnline.setAuto === "function") {
+            window.AgarOnline.setAuto(false);
+        }
+        if (url === this.CONNECTION_URL) {
+            if (isManual) this.updateServerHash(key);
+            syncGamemodeUI(key);
+            return;
+        }
         this.CONNECTION_URL = url;
-        this.updateServerHash(SERVERS[arg] ? arg : url);
-        syncGamemodeUI(arg);
+        if (isManual) {
+            this.updateServerHash(key);
+        } else if (location.hash) {
+            history.replaceState(null, "", location.pathname + location.search);
+        }
+        syncGamemodeUI(key);
         if (this.ma && (this.connectShown || this.wsIsOpen())) {
             this.userNickName = null;
             this.connectShown = true;
@@ -5259,6 +5326,7 @@ setSpect() {
         this.showMenuBackground = false;
         document.querySelector("#overlays").classList.remove("overlays-visible");
         this.updateBackgroundVisibility();
+        if (window.AgarOnline && typeof window.AgarOnline.stop === "function") window.AgarOnline.stop();
     }
     showOverlays(clearNick) {
         this.hasOverlay = true;
@@ -5267,6 +5335,7 @@ setSpect() {
         }
         document.querySelector("#overlays").classList.add("overlays-visible");
         this.updateBackgroundVisibility();
+        if (window.AgarOnline && typeof window.AgarOnline.start === "function") window.AgarOnline.start();
     }
     hideDisconnected() {
         this.disconnectedVisible = false;
@@ -8525,7 +8594,7 @@ header#mainui-header { display: none !important; }
 #helloDialog.gm #playnick .gm-play.play-locked .gm-play-label,
 #helloDialog.gm #playnick .gm-play:disabled .gm-play-label { font-size: 22px; font-variant-numeric: tabular-nums; }
 
-/* маленькие кнопки + скидка */
+/* маленькие кнопки + общий онлайн */
 #helloDialog.gm .gm-small-row { display: flex; justify-content: center; gap: 9px; width: 100%; margin-top: 11px; }
 #helloDialog.gm .gm-small {
   flex: 0 1 auto; padding: 8px 12px 9px; border-radius: 11px; cursor: not-allowed;
@@ -8533,11 +8602,18 @@ header#mainui-header { display: none !important; }
   color: #7a4a00; font-size: 11.5px; font-weight: 800; line-height: 1; white-space: nowrap;
   box-shadow: 0 3px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6);
 }
-#helloDialog.gm .gm-discount {
+#helloDialog.gm .gm-online {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
   margin-top: 8px; padding: 5px 14px; border-radius: 999px;
-  background: #F6E3B4; border: 1px solid #E3C27A; color: #9b7c45;
-  font-size: 10.5px; font-weight: 800; line-height: 1;
+  background: #EAF6E2; border: 1px solid #B5D99F; color: #3f6b2b;
+  font-size: 10.5px; font-weight: 800; line-height: 1; cursor: default;
+  font-variant-numeric: tabular-nums;
 }
+#helloDialog.gm .gm-online-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  background: #46B34A; box-shadow: 0 0 0 2px rgba(70, 179, 74, .2);
+}
+#helloDialog.gm .gm-online b { font-size: 12px; color: #2c5720; }
 
 /* ---------- СПРАВА: рейтинг ---------- */
 #helloDialog.gm .gm-right {
@@ -9331,7 +9407,7 @@ body.gm-playing #gmStickers { display: flex; }
             <span>● Клан</span>
           </div>
           <div class="gm-server-wrap">
-            <select id="gmServerSelect" class="gm-server-select" aria-label="Сервер" onchange="setServer(this.value)">
+            <select id="gmServerSelect" class="gm-server-select" aria-label="Сервер" onchange="setServer(this.value, true)">
               <option value="ffa">FFA</option>
               <option value="exp">EXP</option>
               <option value="ms">MegaSplit</option>
@@ -9355,7 +9431,11 @@ body.gm-playing #gmStickers { display: flex; }
           <button type="button" class="gm-small gm-soon" data-soon="Обучение">Как играть?</button>
           <a class="gm-small gm-support" href="mailto:ikometai@yandex.ru" title="Написать в поддержку: ikometai@yandex.ru">Техподдержка</a>
         </div>
-        <div class="gm-discount gm-soon" data-soon="Скидка 40%">Скидка 40%</div>
+        <div class="gm-online" id="gmOnlineTotal" role="status" aria-live="polite" title="Всего в игре, в наблюдении и на всех серверах">
+          <span class="gm-online-dot" aria-hidden="true"></span>
+          <span>Онлайн:</span>
+          <b id="gmOnlineTotalValue">—</b>
+        </div>
       </div>
     </section>
 
@@ -9464,6 +9544,120 @@ body.gm-playing #gmStickers { display: flex; }
   var next = document.getElementById("gmSkinNext");
   if (prev) prev.addEventListener("click", openSkins);
   if (next) next.addEventListener("click", openSkins);
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var totalEl = document.getElementById("gmOnlineTotalValue");
+  var selectEl = document.getElementById("gmServerSelect");
+  var timer = null;
+  var inFlight = false;
+  var autoMode = !location.hash;
+  var lastRows = null;
+
+  function overlaysVisible() {
+    var overlays = document.getElementById("overlays");
+    return !!(overlays && overlays.classList.contains("overlays-visible"));
+  }
+
+  function updateOnlineUi(rows) {
+    var total = 0;
+    var totals = {};
+    rows.forEach(function (row) {
+      if (!row || !row.id) return;
+      var count = getServerOnlineTotal(row);
+      totals[row.id] = (totals[row.id] || 0) + count;
+      total += count;
+    });
+
+    if (totalEl) totalEl.textContent = String(total);
+
+    if (selectEl) {
+      Array.prototype.forEach.call(selectEl.options, function (option) {
+        if (!Object.prototype.hasOwnProperty.call(totals, option.value)) return;
+        var label = SERVER_OPTION_LABELS[option.value] || option.value;
+        option.textContent = label + " — " + totals[option.value] + " онлайн";
+      });
+    }
+  }
+
+  function applyAutoSelection(rows) {
+    if (!autoMode) return;
+    var currentUrl = window.game && window.game.CONNECTION_URL;
+    var currentKey = currentUrl ? resolveServerKey(currentUrl) : "ffa";
+    var bestKey = pickLeastLoadedServer(rows, currentKey);
+    if (bestKey && bestKey !== currentKey && typeof window.setServer === "function") {
+      window.setServer(bestKey, false);
+    }
+  }
+
+  function refresh() {
+    if (inFlight || document.hidden) return;
+    inFlight = true;
+    fetch(ONLINE_HUB_URL, { cache: "no-cache" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var rows = data && Array.isArray(data.servers) ? data.servers : [];
+        if (!rows.length) return;
+        lastRows = rows;
+        updateOnlineUi(rows);
+        applyAutoSelection(rows);
+      })
+      .catch(function (err) {
+        console.warn("[online] load failed", err);
+      })
+      .then(function () {
+        inFlight = false;
+      });
+  }
+
+  function start() {
+    if (!timer) {
+      timer = setInterval(function () {
+        if (overlaysVisible()) refresh();
+      }, ONLINE_POLL_MS);
+    }
+    if (overlaysVisible()) refresh();
+  }
+
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+  }
+
+  function setAuto(value) {
+    autoMode = !!value;
+    if (autoMode && lastRows) applyAutoSelection(lastRows);
+  }
+
+  window.AgarOnline = {
+    start: start,
+    stop: stop,
+    refresh: refresh,
+    setAuto: setAuto,
+    isAuto: function () { return autoMode; }
+  };
+
+  function init() {
+    autoMode = !location.hash;
+    if (overlaysVisible()) start();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && overlaysVisible()) refresh();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 
