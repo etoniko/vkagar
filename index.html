@@ -11799,7 +11799,7 @@ document.addEventListener('DOMContentLoaded', () => {
         wireLkAuth();
         bindOpeners();
         bindNickSkin();
-        bridge.send("VKWebAppInit", {});
+        vkBridge.send("VKWebAppInit", {});
         const warmSkins = () => { ensureSkinMap().catch(() => {}); };
         if (typeof requestIdleCallback === "function") requestIdleCallback(warmSkins, { timeout: 4000 });
         else setTimeout(warmSkins, 1500);
