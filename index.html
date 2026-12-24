@@ -58,7 +58,7 @@
     <meta http-equiv="Permissions-Policy" content="microphone=(), camera=(), geolocation=(), display-capture=(), window-management=(), local-fonts=(), serial=(), usb=(), hid=(), bluetooth=()">  
     <!-- Шрифт -->
     <link rel="preload" href="./fonts/Ubuntu-Bold.ttf" as="font" type="font/ttf" crossorigin>
-    
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <!-- Стили и скрипты -->
     <style>
 
@@ -11799,6 +11799,7 @@ document.addEventListener('DOMContentLoaded', () => {
         wireLkAuth();
         bindOpeners();
         bindNickSkin();
+        bridge.send("VKWebAppInit", {});
         const warmSkins = () => { ensureSkinMap().catch(() => {}); };
         if (typeof requestIdleCallback === "function") requestIdleCallback(warmSkins, { timeout: 4000 });
         else setTimeout(warmSkins, 1500);
