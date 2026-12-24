@@ -58,7 +58,41 @@
     <meta http-equiv="Permissions-Policy" content="microphone=(), camera=(), geolocation=(), display-capture=(), window-management=(), local-fonts=(), serial=(), usb=(), hid=(), bluetooth=()">  
     <!-- Шрифт -->
     <link rel="preload" href="./fonts/Ubuntu-Bold.ttf" as="font" type="font/ttf" crossorigin>
-    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <script src="./vk-bridge.min.js"></script>
+    <script>
+    // VK Mini Apps определяется только внутри VK (iframe/WebView с параметрами запуска).
+    // На обычной ссылке vkagar.ru VK Bridge не инициализируется и реклама VK не вызывается.
+    (function () {
+        var isVk = false;
+        var inFrame = false;
+        try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+        var params = null;
+        try { params = new URLSearchParams(location.search); } catch (e) {}
+        var hasVkParams = !!(params && (
+            params.has("vk_app_id") || params.has("vk_user_id") ||
+            params.has("vk_platform") || params.has("sign")
+        ));
+        var refHost = "";
+        try { refHost = new URL(document.referrer || "").hostname.toLowerCase(); } catch (e) {}
+        var fromVk = /(^|\.)(vk\.com|vk\.ru|vk\.me|userapi\.com)$/.test(refHost);
+        isVk = hasVkParams || (inFrame && fromVk);
+        window.__VK_MODE__ = isVk;
+        if (isVk) {
+            document.documentElement.classList.add("vk-mode");
+            document.title = "Агарио — онлайн-игра в шарики";
+            if (window.vkBridge && typeof window.vkBridge.send === "function") {
+                try {
+                    window.__vkBridgeInit = Promise.resolve(window.vkBridge.send("VKWebAppInit", {})).catch(function (err) {
+                        console.warn("[vk] VKWebAppInit failed", err);
+                    });
+                } catch (err) {
+                    console.warn("[vk] VKWebAppInit error", err);
+                    window.__vkBridgeInit = Promise.resolve();
+                }
+            }
+        }
+    })();
+    </script>
     <!-- Стили и скрипты -->
     <style>
 
@@ -4208,10 +4242,15 @@ function setConnectingUI(text, pct) {
 const HELLO_DIALOG_BASE_W = 985;
 const HELLO_DIALOG_PAD = 24;
 const HELLO_DIALOG_SCALE_BOOST = 1.3; // меню целиком на 30% больше (1 = исходный размер)
+const HELLO_DIALOG_COMPACT_MAX_W = 820; // ниже этой ширины меню перестраивается в вертикальную ленту
 
 function updateHelloDialogScale() {
     const dialog = document.getElementById("helloDialog");
     if (!dialog) return;
+    if (innerWidth <= HELLO_DIALOG_COMPACT_MAX_W) {
+        dialog.style.transform = "none";
+        return;
+    }
     const baseH = dialog.scrollHeight || 280;
     const scaleW = (innerWidth - HELLO_DIALOG_PAD * 2) / HELLO_DIALOG_BASE_W;
     const scaleH = (innerHeight - HELLO_DIALOG_PAD * 2) / baseH;
@@ -4221,6 +4260,8 @@ function updateHelloDialogScale() {
 
 function initHelloDialogScale() {
     updateHelloDialogScale();
+    window.addEventListener("resize", updateHelloDialogScale);
+    window.addEventListener("orientationchange", updateHelloDialogScale);
     const dialog = document.getElementById("helloDialog");
     if (dialog && typeof ResizeObserver !== "undefined") {
         new ResizeObserver(updateHelloDialogScale).observe(dialog);
@@ -9297,6 +9338,191 @@ body.gm-playing #gmStickers { display: flex; }
   font: 800 8.5px/1 "Segoe UI", Arial, sans-serif; color: #fff;
   text-shadow: 0 0 2px #000, 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
 }
+
+/* ============================================================
+   VK MINI APPS: бренд, возраст, документы, реклама, профиль VK
+   ============================================================ */
+#helloDialog.gm .gm-vk-logo { display: none; }
+html.vk-mode #helloDialog.gm .gm-logo { display: none !important; }
+html.vk-mode #helloDialog.gm .gm-vk-logo {
+  position: absolute; left: 50%; top: -2px; transform: translateX(-50%); z-index: 6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 230px; text-align: center; line-height: 1; pointer-events: none; user-select: none;
+}
+#helloDialog.gm .gm-vk-logo span {
+  font-size: 34px; font-weight: 900; letter-spacing: 1px; color: #ffd23f;
+  -webkit-text-stroke: 2px #b85c00; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #8f3b00, 0 6px 8px rgba(60, 35, 5, .28);
+}
+#helloDialog.gm .gm-vk-logo small {
+  margin-top: 6px; padding: 3px 9px; border-radius: 999px;
+  background: #FFF7DF; border: 1.5px solid #E3C27A; color: #7a5a22;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .3px; white-space: nowrap;
+}
+
+#helloDialog.gm .gm-age {
+  position: absolute; top: 30px; right: 10px; z-index: 7;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #FFF7DF; border: 2px solid #E3C27A; color: #7a5a22;
+  font-size: 10px; font-weight: 800; line-height: 1; box-shadow: 0 2px 0 rgba(110, 75, 20, .12);
+}
+
+#helloDialog.gm .gm-legal {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 3px 6px; max-width: 236px; margin-top: 7px;
+  font-size: 9.5px; font-weight: 700; line-height: 1.3; color: #a5874a; text-align: center;
+}
+#helloDialog.gm .gm-legal a {
+  color: #7d5f2a; text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+#helloDialog.gm .gm-legal a:hover { color: #2f7fe0; }
+
+#helloDialog.gm .gm-vk-ad {
+  display: none; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; max-width: 236px; min-height: 40px; margin: 9px 0 0; padding: 8px 12px;
+  border-radius: 11px; border: 2px solid #C8942C;
+  background: linear-gradient(180deg, #FFE27F, #F5C13F);
+  color: #5a3600; font-size: 11.5px; font-weight: 800; line-height: 1.15;
+  cursor: pointer; box-shadow: 0 3px 0 #A9781E;
+}
+#helloDialog.gm .gm-vk-ad[hidden] { display: none !important; }
+html.vk-mode #helloDialog.gm .gm-vk-ad:not([hidden]) { display: flex; }
+#helloDialog.gm .gm-vk-ad:disabled { opacity: .65; cursor: wait; }
+
+/* В VK-режиме скрываем нерабочие «скоро», внешние покупки, пароль и чат */
+html.vk-mode #helloDialog.gm .gm-soon,
+html.vk-mode #helloDialog.gm .gm-bonus,
+html.vk-mode #helloDialog.gm .gm-sticker,
+html.vk-mode #helloDialog.gm .gm-hud,
+html.vk-mode #helloDialog.gm .gm-boosters,
+html.vk-mode #helloDialog.gm .gm-red-row,
+html.vk-mode #helloDialog.gm #pass,
+html.vk-mode #helloDialog.gm #cabLogoutBtn,
+html.vk-mode #gmChat,
+html.vk-mode #chat_textbox { display: none !important; }
+
+html.vk-mode #cabinet .cabinet-tab[data-tab="shop"],
+html.vk-mode #cabinet #cab-shop,
+html.vk-mode #cabinet #cabInventory,
+html.vk-mode #cabinet #cabAuthGuest,
+html.vk-mode #cabinet .cab-auth { display: none !important; }
+#cabinet .cab-vk-card { display: none; }
+html.vk-mode #cabinet .cab-vk-card {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 14px 12px; text-align: center;
+  background: #FFFDF5; border: 2px solid #EAD08C; border-radius: 12px;
+}
+#cabinet .cab-vk-avatar {
+  width: 76px; height: 76px; border-radius: 50%; background: #F3DFAE center / cover no-repeat;
+  border: 3px solid #FFD84A; box-shadow: 0 2px 0 #C9952B;
+}
+#cabinet .cab-vk-name { font-size: 16px; font-weight: 800; color: #5a4014; line-height: 1.2; }
+#cabinet .cab-vk-meta { font-size: 11.5px; font-weight: 700; color: #a5874a; line-height: 1.3; }
+#cabinet .cab-vk-xp {
+  padding: 6px 12px; border-radius: 999px; background: #F6E7BF;
+  font-size: 12px; font-weight: 800; color: #6b4a12;
+}
+
+/* Просмотр правовых документов внутри VK-приложения (без выхода из VK) */
+#vkDocModal {
+  position: fixed; inset: 0; z-index: 400; display: flex;
+  align-items: center; justify-content: center; padding: 14px;
+  background: rgba(20, 35, 60, .62); backdrop-filter: blur(3px);
+}
+#vkDocModal[hidden] { display: none !important; }
+#vkDocModal .vk-doc-box {
+  display: flex; flex-direction: column; width: min(860px, 100%); height: min(88vh, 760px);
+  background: #fffaf0; border: 2px solid #e7c273; border-radius: 18px; overflow: hidden;
+  box-shadow: 0 16px 40px rgba(20, 30, 50, .4);
+}
+#vkDocModal .vk-doc-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px 10px 16px; background: #f6e7bf; border-bottom: 1px solid #e3c27a;
+  color: #5a3c0c; font: 800 14px/1.2 "Segoe UI", Roboto, Arial, sans-serif;
+}
+#vkDocClose {
+  flex: 0 0 auto; width: 32px; height: 32px; padding: 0 0 2px; border: 0; border-radius: 50%;
+  background: #fff7df; color: #6b4a12; font-size: 22px; line-height: 1; cursor: pointer;
+}
+#vkDocClose:hover { background: #ffe7b0; }
+#vkDocModal iframe { flex: 1 1 auto; width: 100%; border: 0; background: #fffaf0; }
+@media (max-width: 560px) {
+  #vkDocModal { padding: 6px; }
+  #vkDocModal .vk-doc-box { height: 92vh; border-radius: 14px; }
+}
+
+/* Кнопка возврата в главное меню во время игры */
+#gmMenuBtn {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 260; display: none;
+  align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px;
+  border: 2px solid #E7C273; background: rgba(255, 249, 232, .95); color: #5a4014;
+  font: 800 12px/1 "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
+  box-shadow: 0 3px 0 rgba(110, 75, 20, .2), 0 6px 16px rgba(0, 0, 0, .2);
+  white-space: nowrap;
+}
+#overlays:not(.overlays-visible) ~ #gmMenuBtn { display: flex; }
+#gmMenuBtn:active { transform: translate(-50%, 2px); }
+
+/* ============================================================
+   МОБИЛЬНАЯ ВЕРСИЯ / УЗКИЙ IFRAME VK (до 820px)
+   ============================================================ */
+@media (max-width: 820px) {
+  #overlays.overlays-visible {
+    overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+    background: rgba(190, 220, 250, .2) !important;
+  }
+  #helloDialog.gm {
+    box-sizing: border-box;
+    position: relative !important; top: auto !important; left: auto !important;
+    width: 100% !important; height: auto !important; min-height: 100%;
+    margin: 0 !important; padding: 10px 10px 22px !important;
+    transform: none !important; z-index: 5;
+  }
+  #helloDialog.gm .gm-wrap {
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+    width: 100%; max-width: 460px; height: auto; margin: 0 auto; padding: 0;
+  }
+  #helloDialog.gm .gm-wrap::before { display: none; }
+  #helloDialog.gm .gm-panel {
+    position: relative !important; left: auto !important; top: auto !important;
+    width: 100% !important; height: auto !important; margin: 0;
+    border-radius: 18px !important; border: 2px solid #E7C273;
+    box-shadow: 0 5px 0 rgba(110, 75, 20, .12), 0 10px 22px rgba(80, 55, 15, .15) !important;
+  }
+  #helloDialog.gm .gm-center, #helloDialog.gm #mainui-play { order: 1; padding: 12px 0 14px; }
+  #helloDialog.gm .gm-left {
+    order: 2; padding: 10px 14px 16px; overflow: hidden;
+    background-size: 100% auto;
+  }
+  #helloDialog.gm .gm-right { order: 3; height: 330px !important; padding: 8px 10px; overflow: hidden; }
+  #helloDialog.gm .gm-bonus,
+  #helloDialog.gm .gm-sticker,
+  #helloDialog.gm .gm-hud,
+  #helloDialog.gm .gm-boosters,
+  #helloDialog.gm .gm-red-row,
+  #helloDialog.gm .gm-vip,
+  #helloDialog.gm .gm-soon { display: none !important; }
+  #helloDialog.gm .gm-logo {
+    position: relative; left: auto; top: auto; transform: none;
+    display: block; width: 196px; max-width: 70%; margin: -4px auto 2px;
+  }
+  html.vk-mode #helloDialog.gm .gm-vk-logo {
+    position: relative; left: auto; top: auto; transform: none;
+    margin: -2px auto 6px; width: auto;
+  }
+  #helloDialog.gm #playnick { padding: 0 16px; }
+  #helloDialog.gm #skinButton { width: 76px; height: 76px; }
+  #helloDialog.gm #playnick .gm-play { margin-top: 10px; }
+  #helloDialog.gm .gm-left .gm-avatar-ring { width: 72px; height: 72px; margin: 0 auto; }
+  #helloDialog.gm .gm-left .gm-avatar-ring::after { display: none; }
+  #helloDialog.gm .gm-uname { margin-top: 6px; }
+  #helloDialog.gm #progressBar { margin: 8px 4px 0; }
+  #helloDialog.gm .gm-coins { margin-top: 8px; }
+  #helloDialog.gm .gm-age { top: 10px; right: 10px; }
+  #helloDialog.gm .gm-right .gm-rate-head { padding-right: 40px; }
+  #helloDialog.gm .gm-toast { position: fixed; bottom: 18px; }
+}
 </style>
 </head>
 <body>
@@ -9375,6 +9601,11 @@ body.gm-playing #gmStickers { display: flex; }
     <!-- ЦЕНТР: скин, ник, сервер, старт -->
     <section id="mainui-play" class="gm-panel gm-center">
       <img class="gm-logo" src="./img/logo.png" alt="Голодные игры" draggable="false">
+      <div class="gm-vk-logo" aria-label="Агарио — онлайн-игра в шарики">
+        <span>АГАРИО</span>
+        <small>ОНЛАЙН-ИГРА В ШАРИКИ</small>
+      </div>
+      <div class="gm-age" aria-label="Возрастное ограничение 12+" title="Для игроков 12 лет и старше">12+</div>
       <div id="playnick" class="gm-center-inner">
         <div class="gm-skin-row">
           <button type="button" class="gm-arrow" id="gmSkinPrev" aria-label="Скины">
@@ -9431,11 +9662,19 @@ body.gm-playing #gmStickers { display: flex; }
           <button type="button" class="gm-small gm-soon" data-soon="Обучение">Как играть?</button>
           <a class="gm-small gm-support" href="mailto:ikometai@yandex.ru" title="Написать в поддержку: ikometai@yandex.ru">Техподдержка</a>
         </div>
+        <button type="button" class="gm-vk-ad" id="gmVkRewardAd" hidden>Смотреть рекламу — +50 монет</button>
         <div class="gm-online" id="gmOnlineTotal" role="status" aria-live="polite" title="Всего в игре, в наблюдении и на всех серверах">
           <span class="gm-online-dot" aria-hidden="true"></span>
           <span>Онлайн:</span>
           <b id="gmOnlineTotalValue">—</b>
         </div>
+        <nav class="gm-legal" aria-label="Правовая информация">
+          <a href="privacy.html" target="_blank" rel="noopener" data-vk-open>Политика конфиденциальности</a>
+          <span aria-hidden="true">·</span>
+          <a href="offer.html" target="_blank" rel="noopener" data-vk-open>Пользовательское соглашение</a>
+          <span aria-hidden="true">·</span>
+          <a href="rules.html" target="_blank" rel="noopener" data-vk-open>Правила игры</a>
+        </nav>
       </div>
     </section>
 
@@ -9508,6 +9747,18 @@ body.gm-playing #gmStickers { display: flex; }
 </div>
 </div>
 
+<button type="button" id="gmMenuBtn" aria-label="Открыть главное меню">☰ Меню</button>
+
+<div id="vkDocModal" class="vk-doc-modal" hidden role="dialog" aria-modal="true" aria-label="Документ">
+  <div class="vk-doc-box">
+    <div class="vk-doc-head">
+      <span id="vkDocTitle">Документ</span>
+      <button type="button" id="vkDocClose" aria-label="Закрыть документ">×</button>
+    </div>
+    <iframe id="vkDocFrame" title="Документ" src="about:blank"></iframe>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
@@ -9544,6 +9795,14 @@ body.gm-playing #gmStickers { display: flex; }
   var next = document.getElementById("gmSkinNext");
   if (prev) prev.addEventListener("click", openSkins);
   if (next) next.addEventListener("click", openSkins);
+
+  // Возврат в главное меню во время игры (важно для мобильных и VK WebView)
+  var menuBtn = document.getElementById("gmMenuBtn");
+  if (menuBtn) menuBtn.addEventListener("click", function () {
+    if (window.game && typeof window.game.showOverlays === "function") {
+      window.game.showOverlays(false);
+    }
+  });
 })();
 </script>
 
@@ -9657,6 +9916,199 @@ body.gm-playing #gmStickers { display: flex; }
     document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
+  }
+})();
+</script>
+
+<script>
+// VK-интеграция включается только внутри VK (window.__VK_MODE__).
+// Обычные игроки с vkagar.ru не получают VK-рекламу, VK-авторизацию и лишние запросы.
+(function () {
+  "use strict";
+
+  var isVk = window.__VK_MODE__ === true;
+  var AD_REWARD = 50;
+
+  function send(method, params) {
+    if (!isVk || !window.vkBridge || typeof window.vkBridge.send !== "function") {
+      return Promise.reject(new Error("VK Bridge is not initialized"));
+    }
+    return window.vkBridge.send(method, params || {});
+  }
+
+  function openExternal(url) {
+    var abs = url;
+    try { abs = new URL(url, location.href).href; } catch (e) {}
+    if (!isVk) {
+      window.open(abs, "_blank", "noopener");
+      return;
+    }
+    send("VKWebAppOpenURL", { url: abs }).catch(function () {
+      window.open(abs, "_blank", "noopener");
+    });
+  }
+
+  function applyVkUser(user) {
+    if (!user) return;
+    var data = user.response && typeof user.response === "object" ? user.response : user;
+    if (!data.first_name && !data.id) return;
+    window.__vkUser = data;
+    if (window.AgarCabinet && typeof window.AgarCabinet.setVkUser === "function") {
+      window.AgarCabinet.setVkUser(data);
+    }
+  }
+
+  function loadVkUser() {
+    var launchId = null;
+    try { launchId = new URLSearchParams(location.search).get("vk_user_id"); } catch (e) {}
+    send("VKWebAppGetUserInfo", {}).then(function (user) {
+      applyVkUser(user);
+    }).catch(function (err) {
+      console.warn("[vk] VKWebAppGetUserInfo failed", err);
+      applyVkUser({ id: launchId, first_name: "Игрок" });
+    });
+  }
+
+  function closeDocModal() {
+    var modal = document.getElementById("vkDocModal");
+    var frame = document.getElementById("vkDocFrame");
+    if (!modal) return;
+    modal.hidden = true;
+    if (frame) frame.src = "about:blank";
+  }
+
+  function openDocModal(url, title) {
+    var modal = document.getElementById("vkDocModal");
+    var frame = document.getElementById("vkDocFrame");
+    var titleEl = document.getElementById("vkDocTitle");
+    if (!modal || !frame) {
+      openExternal(url);
+      return;
+    }
+    if (titleEl && title) titleEl.textContent = title;
+    frame.src = url;
+    modal.hidden = false;
+  }
+
+  function wireVkLinks() {
+    document.addEventListener("click", function (e) {
+      var link = e.target && e.target.closest ? e.target.closest("a[data-vk-open]") : null;
+      if (!link) return;
+      if (!isVk) return; // на обычном сайте ссылки открываются как раньше
+      e.preventDefault();
+      // В VK не уводим игрока на сторонние вкладки: документ открывается внутри приложения.
+      openDocModal(link.href, link.textContent);
+    });
+    var closeBtn = document.getElementById("vkDocClose");
+    if (closeBtn) closeBtn.addEventListener("click", closeDocModal);
+    var modal = document.getElementById("vkDocModal");
+    if (modal) modal.addEventListener("click", function (e) {
+      if (e.target === modal) closeDocModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeDocModal();
+    });
+  }
+
+  function wireViewEvents() {
+    if (!window.vkBridge || typeof window.vkBridge.subscribe !== "function") return;
+    window.vkBridge.subscribe(function (event) {
+      var type = event && event.detail && event.detail.type;
+      if (type === "VKWebAppViewHide") {
+        if (window.game && typeof window.game.scheduleTabHiddenClose === "function") {
+          window.game.scheduleTabHiddenClose();
+        }
+      } else if (type === "VKWebAppViewRestore") {
+        if (window.game && typeof window.game.onTabVisibleAgain === "function") {
+          window.game.onTabVisibleAgain();
+        }
+      }
+    });
+  }
+
+  function initRewardAd() {
+    var btn = document.getElementById("gmVkRewardAd");
+    if (!btn || !isVk) return;
+    var label = btn.textContent;
+
+    function setAvailable(available) {
+      btn.hidden = !available;
+    }
+
+    function check() {
+      send("VKWebAppCheckNativeAds", { ad_format: "reward" }).then(function (res) {
+        setAvailable(!!(res && res.result));
+      }).catch(function (err) {
+        console.warn("[vk] rewarded ads unavailable", err);
+        setAvailable(false);
+      });
+    }
+
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "Загрузка рекламы…";
+      send("VKWebAppShowNativeAds", { ad_format: "reward" }).then(function (res) {
+        if (res && res.result) {
+          if (window.game && typeof window.game.addCoins === "function") {
+            window.game.addCoins(AD_REWARD);
+          }
+          btn.textContent = "Начислено +" + AD_REWARD + " монет";
+        } else {
+          btn.textContent = "Реклама не просмотрена";
+        }
+        setTimeout(function () {
+          btn.textContent = label;
+          btn.disabled = false;
+          check();
+        }, 1800);
+      }).catch(function (err) {
+        console.warn("[vk] VKWebAppShowNativeAds failed", err);
+        btn.textContent = "Реклама временно недоступна";
+        setTimeout(function () {
+          btn.textContent = label;
+          btn.disabled = false;
+          check();
+        }, 1800);
+      });
+    });
+
+    check();
+  }
+
+  function initVkUi() {
+    if (!isVk) return;
+    wireVkLinks();
+    wireViewEvents();
+
+    // В VK-версии чат отключён: меньше пользовательского контента — проще модерация.
+    if (window.game) window.game.hideChat = true;
+    var chatCheckbox = document.getElementById("hideChat");
+    if (chatCheckbox) {
+      chatCheckbox.checked = true;
+      var chatOption = chatCheckbox.closest ? chatCheckbox.closest(".option") : null;
+      if (chatOption) chatOption.style.display = "none";
+    }
+
+    var afterReady = function () {
+      loadVkUser();
+      initRewardAd();
+    };
+    var ready = window.__vkBridgeInit;
+    if (ready && typeof ready.then === "function") ready.then(afterReady, afterReady);
+    else afterReady();
+  }
+
+  window.AgarVK = {
+    isVk: isVk,
+    send: send,
+    openUrl: openExternal
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initVkUi);
+  } else {
+    initVkUi();
   }
 })();
 </script>
@@ -9919,6 +10371,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </nav>
         <div class="cabinet-body">
             <section id="cab-profile" class="cabinet-section is-active">
+                <div class="cab-vk-card" id="cabVkProfile">
+                    <div class="cab-vk-avatar" id="cabVkAvatar"></div>
+                    <div class="cab-vk-name" id="cabVkName">Игрок</div>
+                    <div class="cab-vk-meta">Профиль ВКонтакте</div>
+                    <div class="cab-vk-xp">Уровень <b id="cabVkLvl">1</b> · Опыт <b id="cabVkXp">0</b></div>
+                </div>
                 <div class="cabinet-card cab-inv" id="cabInventory">
                     <div class="cab-auth" id="cabAuthGuest">
                         <div class="cab-auth-card" id="authCardLogin">
@@ -10144,10 +10602,22 @@ document.addEventListener('DOMContentLoaded', () => {
     let recTimerId = null;
     let authWired = false;
 
+    function isVkMode() {
+        return window.__VK_MODE__ === true;
+    }
+    function safeStorageGet(key) {
+        try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
+    }
+    function safeStorageSet(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+    }
     function getAccountToken() {
+        // В VK Mini Apps не используем сторонний личный кабинет и его токены.
+        if (isVkMode()) return "";
         try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
     }
     function setAccountToken(token) {
+        if (isVkMode()) return;
         try {
             if (token) localStorage.setItem(TOKEN_KEY, token);
             else localStorage.removeItem(TOKEN_KEY);
@@ -10682,7 +11152,10 @@ document.addEventListener('DOMContentLoaded', () => {
         rating: null,
         nicknames: null,
         invTab: "nicks",
-        selectedSkin: localStorage.getItem("cabinetSkin") || ""
+        selectedSkin: safeStorageGet("cabinetSkin"),
+        vkName: "",
+        vkAvatar: "",
+        vkId: null
     };
 
     function $(sel, root) {
@@ -10701,7 +11174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     function savePlayed(list) {
-        localStorage.setItem(PLAYED_KEY, JSON.stringify(list.slice(0, MAX_PLAYED)));
+        safeStorageSet(PLAYED_KEY, JSON.stringify(list.slice(0, MAX_PLAYED)));
     }
     function rememberPlayedNick(nick) {
         const raw = String(nick || "").trim();
@@ -10894,7 +11367,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const menuText = $("#progressBar .progress-bar-text");
         const menuLvl = $("#progressBar .gm-xp-lvl");
         const logged = !!getAccountToken();
-        if (!logged) {
+        const vkProfile = isVkMode() && (!!state.vkName || !!window.__vkUser);
+        const showProgress = logged || vkProfile;
+        if (!showProgress) {
             if (menuFill) menuFill.style.width = "0%";
             if (menuText) menuText.textContent = "Опыт: 0/100";
             if (menuLvl) { menuLvl.textContent = "1"; menuLvl.style.fontSize = "14px"; }
@@ -10915,7 +11390,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const displayName = state.accountName || currentNick();
         const uname = $(".user-name");
-        if (uname) uname.textContent = getAccountToken() && state.uid != null ? ("ID " + state.uid) : "Гость";
+        if (uname) {
+            if (isVkMode()) uname.textContent = state.vkName || "Игрок";
+            else uname.textContent = getAccountToken() && state.uid != null ? ("ID " + state.uid) : "Гость";
+        }
         if (el.nick) el.nick.textContent = displayName;
         if (el.avatar && state.accountAvatar) {
             el.avatar.style.backgroundImage = "url('" + state.accountAvatar.replace(/'/g, "%27") + "')";
@@ -10929,6 +11407,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateAuthUi() {
+        if (isVkMode()) {
+            if (el.authGuest) { el.authGuest.hidden = true; el.authGuest.style.display = "none"; }
+            const vkLogout = document.getElementById("cabLogoutBtn");
+            if (vkLogout) vkLogout.hidden = true;
+            const vkExtra = document.getElementById("cabProfileExtra");
+            if (vkExtra) { vkExtra.hidden = true; vkExtra.style.display = "none"; }
+            const vkName = state.vkName || "Игрок";
+            const menuName = document.querySelector(".user-name");
+            if (menuName) menuName.textContent = vkName;
+            const cardName = document.getElementById("cabVkName");
+            if (cardName) cardName.textContent = vkName;
+            const cardAvatar = document.getElementById("cabVkAvatar");
+            if (cardAvatar && state.vkAvatar) {
+                cardAvatar.style.backgroundImage = "url('" + state.vkAvatar.replace(/'/g, "%27") + "')";
+            }
+            const p = xpProgress(state.xp);
+            const vkLvl = document.getElementById("cabVkLvl");
+            const vkXp = document.getElementById("cabVkXp");
+            if (vkLvl) vkLvl.textContent = String(p.level);
+            if (vkXp) vkXp.textContent = String(state.xp);
+            return;
+        }
         const logged = !!getAccountToken();
         if (el.authGuest) {
             el.authGuest.hidden = !!logged;
@@ -10946,6 +11446,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!logged) return;
         if (el.authName) el.authName.textContent = state.accountName || "Игрок";
         if (el.authMeta) el.authMeta.textContent = "ID " + (state.uid != null ? state.uid : "—");
+    }
+
+    function setVkUser(user) {
+        if (!user) return;
+        const data = user.response && typeof user.response === "object" ? user.response : user;
+        const first = String(data.first_name || "").trim();
+        const last = String(data.last_name || "").trim();
+        const full = [first, last].filter(Boolean).join(" ") || "Игрок";
+        state.vkName = full.slice(0, 40);
+        state.vkAvatar = String(data.photo_100 || data.photo_200 || data.photo_max_orig || "");
+        state.vkId = data.id != null ? data.id : null;
+        state.accountName = state.vkName;
+        state.accountAvatar = state.vkAvatar;
+        window.__vkUser = data;
+
+        const nickField = document.getElementById("nick");
+        if (nickField && !nickField.value.trim()) {
+            const initial = last ? (" " + last.charAt(0) + ".") : "";
+            nickField.value = ((first || "Игрок") + initial).slice(0, 16).trim();
+            nickField.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        updateXpUi(state.xp);
     }
 
 
@@ -11835,6 +12357,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (tab === "donate") tab = "shop";
+        if (isVkMode() && tab === "shop") tab = "profile";
         if (tab === "shop" && !getAccountToken()) {
             tab = "profile";
             showAuthView("login");
@@ -11851,6 +12374,7 @@ document.addEventListener('DOMContentLoaded', () => {
         el.root.setAttribute("aria-hidden", "true");
     }
     function setTab(tab) {
+        if (isVkMode() && tab === "shop") tab = "profile";
         if (tab === "shop" && !getAccountToken()) {
             tab = "profile";
             showAuthView("login");
@@ -11976,7 +12500,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const btn = e.target.closest(".cabinet-skin");
                 if (!btn) return;
                 state.selectedSkin = btn.dataset.code || "";
-                localStorage.setItem("cabinetSkin", state.selectedSkin);
+                safeStorageSet("cabinetSkin", state.selectedSkin);
                 const nickField = document.getElementById("nick");
                 if (nickField && btn.dataset.nick) {
                     nickField.value = btn.dataset.nick;
@@ -11990,18 +12514,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         bindShop();
-        wireLkAuth();
+        if (!isVkMode()) wireLkAuth();
         bindOpeners();
         bindNickSkin();
-        vkBridge.send("VKWebAppInit", {});
         const warmSkins = () => { ensureSkinMap().catch(() => {}); };
         if (typeof requestIdleCallback === "function") requestIdleCallback(warmSkins, { timeout: 4000 });
         else setTimeout(warmSkins, 1500);
-        loadAccountProfile();
+        if (!isVkMode()) {
+            loadAccountProfile();
+            showAuthView("login");
+            calculateShop();
+            updateShopAuthHint();
+        } else {
+            if (window.__vkUser) setVkUser(window.__vkUser);
+            else updateXpUi(state.xp);
+        }
         renderRating();
-        showAuthView("login");
-        calculateShop();
-        updateShopAuthHint();
         state.tab = "profile";
         $all(".cabinet-tab", el.root).forEach((btn) => {
             btn.classList.toggle("is-active", btn.dataset.tab === "profile");
@@ -12017,6 +12545,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setXp: updateXpUi,
             getXp: () => state.xp,
             setUid: (uid) => { state.uid = uid; if (el.statUid) el.statUid.textContent = uid != null ? String(uid) : "—"; },
+            setVkUser: setVkUser,
             rememberSkin: rememberPlayedNick,
             refresh: refreshAll
         };
