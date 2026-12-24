@@ -58,6 +58,8 @@
     <meta http-equiv="Permissions-Policy" content="microphone=(), camera=(), geolocation=(), display-capture=(), window-management=(), local-fonts=(), serial=(), usb=(), hid=(), bluetooth=()">  
     <!-- Шрифт -->
     <link rel="preload" href="./fonts/Ubuntu-Bold.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./img/map.png" as="image" fetchpriority="high">
+    <style>html, body { background: #A6D7FE url("./img/map.png") center center / 512px 512px repeat; }</style>
     <script src="./vk-bridge.min.js"></script>
     <script>
     // VK Mini Apps определяется только внутри VK (iframe/WebView с параметрами запуска).
@@ -4273,18 +4275,30 @@ const SERVERS = {
     ffa1: "ffa.agar.su:6001",
     exp: "ffa.agar.su:6001",
     ms: "ms.agar.su:6007",
+    cs: "ms.agar.su:6008",
     pvp1: "ms.agar.su:6004",
-    tournament: "ms.agar.su:6002"
+    pvp2: "ms.agar.su:6005",
+    fatboy48: "ms.agar.su:6009",
+    tournament: "ms.agar.su:6002",
+    tournament2: "ms.agar.su:6003",
+    tournament3: "ms.agar.su:6006"
 };
 
 const ONLINE_HUB_URL = "https://api.agar.su/online";
 const ONLINE_POLL_MS = 5000;
-const AUTO_SERVER_KEYS = ["ffa", "exp", "ms"];
+// По умолчанию всегда ставим FFA; остальные серверы игрок выбирает вручную.
+const AUTO_SERVER_KEYS = ["ffa"];
 const SERVER_OPTION_LABELS = {
-    ffa: "FFA",
-    exp: "EXP",
+    ffa: "FFA - Москва",
+    exp: "Experemental",
     ms: "MegaSplit",
-    pvp1: "PvP"
+    cs: "CrazySplit",
+    pvp1: "pvp1",
+    pvp2: "pvp2",
+    fatboy48: "fatboy48",
+    tournament: "Tournament 2x2",
+    tournament2: "Tournament 3x3",
+    tournament3: "Tournament 4x4"
 };
 
 // На agar.su в /online у сервера два счётчика: playing и no_playing.
@@ -4476,6 +4490,13 @@ class Game {
         this.disconnectedVisible = false;
         this.showMenuBackground = true;
         this.useHttps = location.protocol === "https:";
+        // Заранее грузим фон арены, чтобы при старте игры не было белой вспышки.
+        if (!Game._mapBgImg) {
+            const mapBg = new Image();
+            mapBg.fetchPriority = "high";
+            mapBg.src = "./img/map.png";
+            Game._mapBgImg = mapBg;
+        }
         // Canvas и отрисовка
         this.canvas = null;
         this.ctx = null;
@@ -6438,7 +6459,7 @@ setSpect() {
                     if (pat && pat.setTransform && typeof DOMMatrix !== "undefined") {
                         try { pat.setTransform(new DOMMatrix().scale(0.5 * z0)); } catch (e) { /* ignore */ }
                     }
-                    cctx.fillStyle = pat || "#F2FBFF";
+                    cctx.fillStyle = pat || "#A6D7FE";
                     cctx.fillRect(0, 0, cv.width, cv.height);
                     Game._bgCache = cv;
                     Game._bgZoom = z0;
@@ -6464,7 +6485,8 @@ setSpect() {
                 painted = true;
             }
             if (!painted) {
-                gctx.fillStyle = "#F2FBFF";
+                // Пока map.png не догрузился, заливаем тем же голубым цветом, что и у карты.
+                gctx.fillStyle = "#A6D7FE";
                 gctx.fillRect(0, 0, gw, gh);
             }
         }
@@ -8503,6 +8525,7 @@ header#mainui-header { display: none !important; }
   filter: drop-shadow(0 5px 3px rgba(60, 35, 5, .28));
 }
 #helloDialog.gm #playnick {
+  position: static;
   display: flex; flex-direction: column; align-items: center;
   width: 100%; margin: 0; padding: 76px 16px 0;
 }
@@ -8534,31 +8557,39 @@ header#mainui-header { display: none !important; }
 #helloDialog.gm #skinButton.has-skin .gm-default-face { opacity: 0; }
 
 /* ник */
-.gm-nick-row { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 12px; }
-#helloDialog.gm .gm-lock { flex: 0 0 auto; width: 18px; height: 18px; color: #8a7a5c; display: inline-flex; }
-#helloDialog.gm .gm-lock svg { width: 18px; height: 18px; display: block; }
-#helloDialog.gm #nick {
-  flex: 1 1 auto; min-width: 0; width: auto; height: 36px; margin: 0; padding: 0 11px;
-  position: static; float: none; left: auto; top: auto;
-  border: 2px solid #E3C98F; border-radius: 10px; background: #fff;
-  color: #4a3410; font-size: 14px; font-weight: 700; outline: none;
-  box-shadow: inset 0 1px 3px rgba(90, 60, 10, .12);
+.gm-nick-row { display: flex; align-items: center; gap: 7px; width: 100%; margin-top: 12px; }
+#helloDialog.gm .gm-lock {
+  flex: 0 0 auto; width: 20px; height: 20px; color: #D99416; display: inline-flex;
+  filter: drop-shadow(0 1px 0 rgba(130, 75, 0, .5));
 }
-#helloDialog.gm #nick::placeholder { color: #b9a577; font-weight: 600; }
-#helloDialog.gm #nick:focus { border-color: #F0A400; box-shadow: 0 0 0 3px rgba(240, 164, 0, .22); }
+#helloDialog.gm .gm-lock svg { width: 20px; height: 20px; display: block; }
+#helloDialog.gm #nick {
+  flex: 1 1 auto; min-width: 0; width: auto; height: 34px; margin: 0; padding: 0 12px;
+  position: static; float: none; left: auto; top: auto;
+  border: 2px solid #F0C675; border-radius: 11px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF4E0 100%);
+  color: #8A4B12; font-size: 14px; font-weight: 700; outline: none;
+  box-shadow: inset 0 1px 3px rgba(150, 90, 15, .12), 0 1px 0 rgba(255, 255, 255, .75);
+}
+#helloDialog.gm #nick::placeholder { color: #C49A4E; font-weight: 600; }
+#helloDialog.gm #nick:focus { border-color: #F0A400; box-shadow: 0 0 0 3px rgba(240, 164, 0, .22), inset 0 1px 3px rgba(150, 90, 15, .1); }
 #helloDialog.gm .gm-cog {
-  flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 0; background: transparent;
-  color: #E9A400; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: transform .18s ease, color .15s ease;
+  position: static; top: auto; left: auto; float: none; opacity: 1; margin: 0;
+  flex: 0 0 34px; width: 34px; height: 34px; padding: 0; border: 0; background: transparent;
+  color: #E39A16; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  line-height: 1; transition: transform .18s ease, color .15s ease;
 }
 #helloDialog.gm .gm-cog:hover { color: #FFB800; transform: rotate(25deg); }
-#helloDialog.gm .gm-cog svg { width: 30px; height: 30px; display: block; filter: drop-shadow(0 1px 0 rgba(120, 70, 0, .4)); }
+#helloDialog.gm .gm-cog svg { width: 32px; height: 32px; display: block; filter: drop-shadow(0 1px 0 rgba(120, 70, 0, .45)); }
 #helloDialog.gm #pass {
-  flex: none; width: 100%; height: 32px; margin: 8px 0 0; padding: 0 11px;
+  flex: none; width: 100%; height: 34px; margin: 8px 0 0; padding: 0 12px;
   position: static; float: none; left: auto; top: auto;
-  border: 2px solid #E3C98F; border-radius: 10px; background: #fff;
-  color: #4a3410; font-size: 13px; outline: none;
+  border: 2px solid #F0C675; border-radius: 11px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF4E0 100%);
+  color: #8A4B12; font-size: 13px; outline: none;
+  box-shadow: inset 0 1px 3px rgba(150, 90, 15, .12);
 }
+#helloDialog.gm #pass:focus { border-color: #F0A400; box-shadow: 0 0 0 3px rgba(240, 164, 0, .22); }
 
 /* коробка выбора скина */
 #helloDialog.gm .gm-skinbox {
@@ -8647,8 +8678,9 @@ header#mainui-header { display: none !important; }
 #helloDialog.gm .gm-small:hover { filter: brightness(1.05); }
 #helloDialog.gm .gm-small:active { transform: translateY(2px); box-shadow: 0 1px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6); }
 #helloDialog.gm .gm-online {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2;
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  margin-top: 8px; padding: 5px 14px; border-radius: 999px;
+  margin-top: 0; padding: 5px 16px; border-radius: 999px; white-space: nowrap;
   background: #F6E3B4; border: 1px solid #E3C27A; color: #9b7c45;
   font-size: 10.5px; font-weight: 800; line-height: 1; cursor: default;
   font-variant-numeric: tabular-nums;
@@ -8664,86 +8696,143 @@ header#mainui-header { display: none !important; }
 }
 #helloDialog.gm .gm-right {
   background:
-    linear-gradient(180deg, rgba(253, 244, 218, .98) 0%, rgba(251, 235, 197, .98) 100%);
+    radial-gradient(circle at 18% 22%, rgba(255, 236, 173, .55) 0 58px, transparent 59px),
+    radial-gradient(circle at 84% 68%, rgba(255, 231, 158, .5) 0 66px, transparent 67px),
+    linear-gradient(180deg, #FCE7B2 0%, #F9D98D 100%);
   padding: 7px 9px 5px;
 }
 #helloDialog.gm .gm-rate-head {
   display: flex; align-items: center; gap: 5px; padding: 1px 6px 5px 6px;
-  font-size: 15px; font-weight: 800; color: #8a6a2a; line-height: 1.1;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
+  font-size: 15px; font-weight: 800; color: #A95712; line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
 }
-#helloDialog.gm .gm-rate-star { color: #F2B100; font-size: 17px; line-height: 1; }
+#helloDialog.gm .gm-rate-star { color: #F2A51A; font-size: 17px; line-height: 1; }
 #helloDialog.gm .gm-rate-tabs {
   display: flex; align-items: center; gap: 2px; padding: 3px; margin-bottom: 0;
-  background: #F3DFAE; border: 1px solid #E3C27A; border-radius: 7px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+  background: linear-gradient(180deg, #F8BD56 0%, #F0A53A 100%);
+  border: 1px solid #E39A2E; border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 0 rgba(180, 110, 20, .2);
 }
 #helloDialog.gm .gm-rate-tabs button {
-  border: 0; background: transparent; padding: 4px 9px; border-radius: 5px; cursor: pointer;
-  font-size: 11.5px; font-weight: 800; color: #9b7c45; white-space: nowrap; line-height: 1.15;
+  border: 0; background: transparent; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+  font-size: 11.5px; font-weight: 800; color: #C7731D; white-space: nowrap; line-height: 1.15;
 }
 #helloDialog.gm .gm-rate-tabs button.is-active {
-  color: #5a4014; background: #FFFDF4; cursor: default;
-  box-shadow: 0 1px 0 rgba(120, 80, 20, .25), inset 0 -2px 0 #E3A21A;
+  color: #7A4210; background: linear-gradient(180deg, #FFF4D4 0%, #FCE3A4 100%); cursor: default;
+  box-shadow: 0 1px 0 rgba(150, 90, 15, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
 }
-#helloDialog.gm .gm-rate-tabs button.gm-soon { opacity: .55; }
+#helloDialog.gm .gm-rate-tabs button.gm-soon { opacity: .62; }
 html.vk-mode #helloDialog.gm .gm-rate-tabs::after {
   content: "ТОП-100"; margin-left: auto; padding: 0 5px 0 8px;
-  font-size: 9.5px; font-weight: 800; color: #a5874a; letter-spacing: .2px; white-space: nowrap;
+  font-size: 9.5px; font-weight: 800; color: #B96718; letter-spacing: .2px; white-space: nowrap;
 }
 
+@keyframes gmRateSheet {
+  from { opacity: .3; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
 #helloDialog.gm .cab-rating-list {
-  flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: 0 2px 0 0;
-  list-style: none; overflow-y: auto; overflow-x: hidden;
-  background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(190, 150, 80, .22) 33px 34px);
+  flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: 5px 1px 0 0;
+  list-style: none; overflow: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
 }
-#helloDialog.gm .cab-rating-list::-webkit-scrollbar { width: 6px; }
-#helloDialog.gm .cab-rating-list::-webkit-scrollbar-thumb { background: rgba(180, 140, 70, .5); border-radius: 6px; }
-#helloDialog.gm .cab-rating-list::-webkit-scrollbar-track { background: transparent; }
+#helloDialog.gm .cab-rating-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
 #helloDialog.gm .cab-rating-list li {
-  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 3px 0 1px;
-  border-bottom: 0; border-radius: 0;
+  display: flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 2px; padding: 0 6px 0 3px;
+  border: 1px solid rgba(255, 228, 158, .6); border-radius: 999px;
+  background: linear-gradient(180deg, #FBD383 0%, #F8C167 100%);
+  box-shadow: 0 1px 0 rgba(190, 120, 30, .25), inset 0 1px 0 rgba(255, 255, 255, .42);
+  animation: gmRateSheet .17s ease both;
 }
-#helloDialog.gm .cab-rating-list li:hover { background: rgba(255, 255, 255, .42); }
+#helloDialog.gm .cab-rating-list li:nth-child(even) {
+  background: linear-gradient(180deg, #F9CC77 0%, #F5B758 100%);
+  border-color: rgba(255, 220, 140, .55);
+}
+#helloDialog.gm .cab-rating-list li:hover {
+  background: linear-gradient(180deg, #FFDE96 0%, #FBC96F 100%);
+  border-color: #FFE7AE;
+}
 #helloDialog.gm .cab-rating-pos {
-  flex: 0 0 27px; width: 27px; text-align: right; font-size: 11px; font-weight: 800;
-  color: #b08a4a; font-variant-numeric: tabular-nums;
+  flex: 0 0 27px; width: 27px; text-align: right; font-size: 10.5px; font-weight: 800;
+  color: #C56C14; font-variant-numeric: tabular-nums; line-height: 1;
 }
 #helloDialog.gm .cab-rating-pos::after { content: "."; }
-#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-pos { color: #D99A00; }
-#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-pos { color: #87909a; }
-#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-pos { color: #B96E27; }
+#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-pos { color: #D96B0C; }
+#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-pos { color: #C8751B; }
+#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-pos { color: #B96514; }
 #helloDialog.gm .cab-rating-av {
-  flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
+  flex: 0 0 27px; width: 27px; height: 27px; border-radius: 50%;
   background-color: #F3DFAE; background-position: center; background-size: cover; background-repeat: no-repeat;
-  border: 2px solid #fff; box-shadow: 0 1px 2px rgba(120, 80, 20, .38), 0 0 0 1px rgba(210, 170, 95, .55);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #B86618, 0 2px 3px rgba(95, 45, 0, .38), inset 0 1px 2px rgba(90, 40, 0, .25);
 }
-#helloDialog.gm .cab-rating-meta { flex: 1 1 auto; min-width: 0; }
+#helloDialog.gm .cab-rating-meta {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px;
+}
 #helloDialog.gm .cab-rating-id {
-  font-size: 12px; font-weight: 800; color: #6b4a12; line-height: 1.15;
+  min-width: 0; font-size: 11.5px; font-weight: 800; color: #A24C10; line-height: 1.15;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #helloDialog.gm .cab-rating-lvl {
   flex: 0 0 auto; min-width: 0; width: auto; height: auto; padding: 0; border-radius: 0; background: transparent;
-  font-size: 11.5px; font-weight: 800; color: #8a6a2a; line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: 10.5px; font-weight: 800; color: #C56C14; line-height: 1; font-variant-numeric: tabular-nums;
 }
 #helloDialog.gm .cab-rating-lvl::before { content: "["; }
 #helloDialog.gm .cab-rating-lvl::after { content: "]"; }
-#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-lvl { color: #C98A00; }
-#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-lvl { color: #7f8891; }
-#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-lvl { color: #B06520; }
-#helloDialog.gm .cab-rating-list li.is-green .cab-rating-lvl { color: #8a6a2a; }
+#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-lvl { color: #D96B0C; }
+#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-lvl { color: #C8751B; }
+#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-lvl { color: #B96514; }
+#helloDialog.gm .cab-rating-list li.is-green .cab-rating-lvl { color: #C56C14; }
+#helloDialog.gm .cab-rating-score {
+  flex: 0 0 auto; margin-left: auto; padding-left: 3px; font-size: 10px; font-weight: 800;
+  color: #D97C16; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+#helloDialog.gm .cab-rating-list li.is-me {
+  border-color: #FFF0BF; box-shadow: 0 0 0 2px rgba(217, 107, 12, .35), inset 0 1px 0 #FFF3C8;
+}
+#helloDialog.gm .gm-rate-pinned {
+  position: relative; margin-top: 14px;
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+  padding-left: 0;
+}
+#helloDialog.gm .gm-rate-pinned::before {
+  content: "..."; position: absolute; left: 0; right: 0; top: -14px;
+  text-align: center; font-size: 13px; font-weight: 800; letter-spacing: 2px;
+  color: #C98A2E; line-height: 1;
+}
+#helloDialog.gm .gm-rate-pinned .cab-rating-pos {
+  flex: 0 0 36px; width: 36px; text-align: left; color: #C56C14; font-size: 10px;
+}
+#helloDialog.gm .gm-rate-pinned .cab-rating-pos::after { content: ""; }
+#helloDialog.gm .gm-rate-pinned .cab-rating-id { color: #8E420D; font-weight: 800; }
+#helloDialog.gm .gm-rate-pinned .cab-rating-score { color: #D97C16; }
 #helloDialog.gm .cab-rating-list .cabinet-skin-empty {
-  display: block; height: auto; padding: 18px 8px; text-align: center; font-size: 12.5px; font-weight: 700; color: #a5874a;
-  background: transparent;
+  display: block; height: auto; margin: 0; padding: 18px 8px; text-align: center; font-size: 12.5px; font-weight: 700; color: #a5874a;
+  background: transparent; border: 0; box-shadow: none; animation: none;
 }
-#helloDialog.gm .gm-rate-more {
-  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 20px; margin: 0; padding: 0; border: 0; background: transparent;
-  color: #E39A16; cursor: pointer; line-height: 1;
+#helloDialog.gm .gm-rate-nav {
+  flex: 0 0 auto; display: grid; grid-template-columns: 32px 32px; align-items: center; justify-content: center;
+  column-gap: 40px; width: 100%; height: 32px; margin: 0 0 16px; padding: 0;
 }
-#helloDialog.gm .gm-rate-more svg { width: 20px; height: 14px; display: block; filter: drop-shadow(0 1px 0 rgba(140, 85, 0, .35)); transition: transform .12s ease; }
-#helloDialog.gm .gm-rate-more:hover svg { transform: translateY(2px); }
+#helloDialog.gm .gm-rate-arrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; border: 0; background: transparent;
+  cursor: pointer; line-height: 1; transition: transform .12s ease, filter .12s ease;
+}
+/* Скрытая стрелка остаётся в своей ячейке: правая всегда справа от центра, левая — слева */
+#helloDialog.gm .gm-rate-arrow[hidden] {
+  display: flex !important; visibility: hidden; opacity: 0; pointer-events: none;
+}
+#helloDialog.gm .gm-rate-arrow svg {
+  width: 26px; height: 26px; display: block;
+  filter: drop-shadow(0 2px 0 rgba(160, 90, 5, .38)) drop-shadow(0 3px 3px rgba(110, 60, 0, .2));
+  transition: transform .12s ease;
+}
+#helloDialog.gm .gm-rate-arrow.gm-rate-prev svg { transform: scaleX(-1); }
+#helloDialog.gm .gm-rate-next:hover svg { transform: translateX(3px); }
+#helloDialog.gm .gm-rate-prev:hover svg { transform: scaleX(-1) translateX(3px); }
+#helloDialog.gm .gm-rate-arrow:active { filter: brightness(.94); }
+#helloDialog.gm .gm-rate-arrow:focus-visible { outline: 2px solid #F0A400; outline-offset: 2px; border-radius: 50%; }
 
 /* ---------- HUD снизу слева (декор) ---------- */
 #helloDialog.gm .gm-hud {
@@ -8783,8 +8872,10 @@ html.vk-mode #helloDialog.gm .gm-rate-tabs::after {
 #helloDialog.gm .gm-settings-close:hover { background: #EAD093; }
 #helloDialog.gm .gm-settings-title { font-size: 17px; font-weight: 800; color: #6b4a12; margin: 0 0 6px; }
 #helloDialog.gm #quality {
-  width: 100%; height: 36px; margin: 0; padding: 0 10px; border-radius: 9px;
-  border: 2px solid #E3C98F; background: #fff; color: #4a3410; font-size: 13px; font-weight: 700;
+  width: 100%; height: 34px; margin: 0; padding: 0 12px; border-radius: 11px;
+  border: 2px solid #F0C675; background: linear-gradient(180deg, #FFFDF8 0%, #FFF4E0 100%);
+  color: #8A4B12; font-size: 13px; font-weight: 700;
+  box-shadow: inset 0 1px 3px rgba(150, 90, 15, .1);
 }
 #helloDialog.gm #mainui-settings .options {
   display: block; margin-top: 10px; padding: 12px 12px 4px; border-radius: 12px;
@@ -8824,7 +8915,13 @@ html.vk-mode #helloDialog.gm .gm-rate-tabs::after {
 }
 #helloDialog.gm .gm-right {
   left: 638px; top: 26px; width: 300px; height: 524px; border-radius: 0 18px 18px 0;
-  background: linear-gradient(180deg, rgba(253, 244, 217, .98) 0%, rgba(251, 237, 198, .96) 100%);
+  background-color: #FCE7B2;
+  background-image:
+    linear-gradient(180deg, rgba(255, 244, 210, .18) 0%, rgba(249, 217, 141, .22) 100%),
+    url("./img/bg_bubbles.png");
+  background-position: center, center bottom;
+  background-size: auto, cover;
+  background-repeat: no-repeat, no-repeat;
 }
 #helloDialog.gm .gm-bonus { left: 14px; top: 16px; }
 #helloDialog.gm .gm-sound { left: auto; right: 58px; top: 40px; }
@@ -8855,13 +8952,13 @@ html.vk-mode #helloDialog.gm .gm-rate-tabs::after {
   -webkit-appearance: none; -moz-appearance: none; appearance: none;
   width: 100%; height: 32px; margin: 0; padding: 0 30px 0 10px; border-radius: 8px;
   background: #FFFAF0; border: 1px solid #E7C680; color: #5a4014;
-  font-size: 13px; font-weight: 800; line-height: 1.2; cursor: pointer; outline: none;
+  font-size: 13.5px; font-weight: 500; line-height: 1.2; cursor: pointer; outline: none;
   box-shadow: inset 0 1px 2px rgba(90, 60, 10, .08);
   background-image: none;
 }
 #helloDialog.gm .gm-server-select:hover { border-color: #D9AE5A; }
 #helloDialog.gm .gm-server-select:focus { border-color: #F0A400; box-shadow: 0 0 0 3px rgba(240, 164, 0, .2); }
-#helloDialog.gm .gm-server-select option { color: #4a3410; font-weight: 700; background: #fff; }
+#helloDialog.gm .gm-server-select option { color: #4a3410; font-weight: 500; background: #fff; }
 #helloDialog.gm .gm-server-wrap .gm-updown { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 
 /* кнопка PLAY: button_red.png + надпись «ИГРАТЬ» (button_text_game.png) */
@@ -9486,12 +9583,69 @@ html.vk-mode #cabinet .cab-vk-card {
 #helloDialog.gm .gm-settings-legal a { color: #8a6a2a; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 #helloDialog.gm .gm-settings-legal a:hover { color: #2f7fe0; }
 
+/* Настройки на уровне body: полноэкранное затемнение и тень как у «Как играть?» / «Техподдержки» */
+#mainui-settings {
+  position: fixed; inset: 0; z-index: 375; display: none; align-items: center; justify-content: center;
+  padding: 14px; background: rgba(20, 35, 60, .58); backdrop-filter: blur(3px);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+#mainui-settings *, #mainui-settings *::before, #mainui-settings *::after { box-sizing: border-box; }
+#mainui-settings .disabler {
+  position: absolute; inset: 0; width: auto; height: auto;
+  background: transparent; opacity: 0; border-radius: 0; z-index: 1;
+}
+#mainui-settings .dialog {
+  position: relative; top: auto; left: auto; transform: none; z-index: 2;
+  width: min(330px, 100%); max-height: calc(100vh - 28px); overflow-y: auto;
+  padding: 18px 18px 16px; border-radius: 16px; text-align: left;
+  background: #FFF9E8; border: 2px solid #E9C36B;
+  box-shadow: 0 7px 0 rgba(110, 75, 20, .16), 0 18px 40px rgba(20, 30, 50, .35);
+}
+#mainui-settings .gm-settings-close {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0 0 2px; border: 0; border-radius: 50%;
+  background: #F3DFAE; color: #6b4a12; font-size: 19px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+#mainui-settings .gm-settings-close:hover { background: #EAD093; }
+#mainui-settings .gm-settings-title { font-size: 17px; font-weight: 800; color: #6b4a12; margin: 0 0 6px; }
+#mainui-settings #quality {
+  width: 100%; height: 34px; margin: 0; padding: 0 12px; border-radius: 11px;
+  border: 2px solid #F0C675; background: linear-gradient(180deg, #FFFDF8 0%, #FFF4E0 100%);
+  color: #8A4B12; font-size: 13px; font-weight: 700;
+  box-shadow: inset 0 1px 3px rgba(150, 90, 15, .1);
+}
+#mainui-settings .options {
+  display: block; margin-top: 10px; padding: 12px 12px 4px; border-radius: 12px;
+  background: #F6E7BF; font-size: 13px; color: #6b4a12;
+}
+#mainui-settings .option { padding-bottom: 9px; }
+#mainui-settings .checkbox label { width: auto; color: #6b4a12; font-weight: 700; cursor: pointer; }
+#mainui-settings .checkbox label::before { border: 2px solid #C99B4A; border-radius: 5px; background: #FFF8E6; width: 14px; height: 14px; }
+#mainui-settings .options label, #mainui-settings .checkbox label { font-weight: 700; }
+#mainui-settings .option-speed label { display: block; width: auto; margin-bottom: 4px; }
+#mainui-settings .speed-range { width: 100%; }
+#mainui-settings .speed-marks { display: flex; justify-content: space-between; font-size: 11px; color: #9b7c45; padding: 0 2px; }
+#mainui-settings .actions { display: flex; justify-content: center; margin-top: 12px; position: static; }
+#mainui-settings .btn-spectate {
+  width: 170px; height: 36px; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(180deg, #57ACFF, #2F86EC); color: #fff; font-size: 13px; font-weight: 800;
+  box-shadow: 0 3px 0 #1757A8; text-shadow: 0 1px 1px rgba(0, 30, 90, .4);
+}
+#mainui-settings .gm-settings-legal {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 6px;
+  margin-top: 11px; padding-top: 9px; border-top: 1px solid #E7D3A4;
+  font-size: 9.5px; font-weight: 700; line-height: 1.3; color: #a5874a; text-align: center;
+}
+#mainui-settings .gm-settings-legal a { color: #8a6a2a; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+#mainui-settings .gm-settings-legal a:hover { color: #2f7fe0; }
+
 /* Окно «Как играть?» */
 #gmHowTo {
   position: fixed; inset: 0; z-index: 380; display: flex; align-items: center; justify-content: center;
   padding: 14px; background: rgba(20, 35, 60, .58); backdrop-filter: blur(3px);
   font-family: "Segoe UI", Roboto, Arial, sans-serif;
 }
+#gmHowTo *, #gmHowTo *::before, #gmHowTo *::after { box-sizing: border-box; }
 #gmHowTo[hidden] { display: none !important; }
 #gmHowTo .gm-howto-box {
   position: relative; width: min(410px, 100%); padding: 20px 20px 18px;
@@ -9500,7 +9654,7 @@ html.vk-mode #cabinet .cab-vk-card {
   color: #5a4014;
 }
 #gmHowTo .gm-howto-close {
-  position: absolute; top: 9px; right: 10px; width: 28px; height: 28px; padding: 0 0 2px;
+  position: absolute; top: 9px; right: 10px; z-index: 3; width: 28px; height: 28px; padding: 0 0 2px;
   border: 0; border-radius: 50%; background: #F3DFAE; color: #6b4a12;
   font-size: 20px; line-height: 1; cursor: pointer;
 }
@@ -9529,17 +9683,96 @@ html.vk-mode #cabinet .cab-vk-card {
 #gmHowTo .gm-howto-ok:hover { filter: brightness(1.06) drop-shadow(0 3px 5px rgba(90, 20, 10, .28)); }
 #gmHowTo .gm-howto-ok:active { transform: translateY(2px); }
 
-/* Кнопка возврата в главное меню во время игры */
-#gmMenuBtn {
-  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 260; display: none;
-  align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px;
-  border: 2px solid #E7C273; background: rgba(255, 249, 232, .95); color: #5a4014;
-  font: 800 12px/1 "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
-  box-shadow: 0 3px 0 rgba(110, 75, 20, .2), 0 6px 16px rgba(0, 0, 0, .2);
-  white-space: nowrap;
+/* Обучение-листалка: визуальные листы */
+#gmHowTo .gm-howto-box {
+  width: min(470px, 100%); max-height: calc(100vh - 28px); overflow-y: auto;
+  padding: 16px 18px 16px;
 }
-#overlays:not(.overlays-visible) ~ #gmMenuBtn { display: flex; }
-#gmMenuBtn:active { transform: translate(-50%, 2px); }
+@keyframes gmHowToSheet {
+  from { opacity: .25; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+#gmHowTo .gm-howto-stage {
+  position: relative; width: 100%; margin: 0 0 10px; border-radius: 14px; overflow: hidden;
+  border: 2px solid #E3C27A; background: #F9E6B8; cursor: pointer; user-select: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 0 rgba(150, 100, 25, .12);
+  transition: border-color .12s ease, filter .12s ease;
+}
+#gmHowTo .gm-howto-stage:hover { border-color: #D9A84A; filter: brightness(1.02); }
+#gmHowTo .gm-howto-stage:focus-visible { outline: 2px solid #F0A400; outline-offset: 2px; }
+#gmHowTo .gm-howto-art { width: 100%; line-height: 0; }
+#gmHowTo .gm-howto-art svg { display: block; width: 100%; height: auto; animation: gmHowToSheet .18s ease both; }
+#gmHowTo .gm-howto-counter {
+  position: absolute; top: 8px; left: 9px; padding: 4px 8px; border-radius: 999px;
+  background: rgba(255, 249, 232, .92); border: 1.5px solid #E3C27A;
+  color: #8a6a2a; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: .2px;
+}
+#gmHowTo .gm-howto-title { margin: 0 0 5px; font-size: 20px; }
+#gmHowTo .gm-howto-text { margin: 0; min-height: 44px; font-size: 13px; font-weight: 600; line-height: 1.45; color: #6b4a12; }
+#gmHowTo .gm-howto-text b { font-weight: 800; color: #4a3410; }
+#gmHowTo .gm-howto-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 11px 0 7px; }
+#gmHowTo .gm-howto-dot {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%;
+  background: #E3C27A; cursor: pointer; transition: width .15s ease, background .15s ease;
+}
+#gmHowTo .gm-howto-dot.is-active { width: 20px; border-radius: 999px; background: #E39A16; }
+#gmHowTo .gm-howto-nav { display: flex; align-items: center; justify-content: center; gap: 28px; min-height: 36px; }
+#gmHowTo .gm-howto-arrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0 0 3px; border-radius: 50%;
+  border: 2px solid #E3B85C; background: linear-gradient(180deg, #FFE27F, #F5C13F);
+  color: #7a4a00; font-size: 25px; font-weight: 800; line-height: 1; cursor: pointer;
+  box-shadow: 0 3px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+#gmHowTo .gm-howto-arrow[hidden] { display: none !important; }
+#gmHowTo .gm-howto-arrow:hover { filter: brightness(1.06); }
+#gmHowTo .gm-howto-arrow:active { transform: translateY(2px); box-shadow: 0 1px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6); }
+#gmHowTo .gm-howto-ok { margin-top: 5px; }
+#gmHowTo .gm-howto-ok[hidden] { display: none !important; }
+
+/* Баннер техподдержки */
+#gmSupport {
+  position: fixed; inset: 0; z-index: 390; display: flex; align-items: center; justify-content: center;
+  padding: 14px; background: rgba(20, 35, 60, .58); backdrop-filter: blur(3px);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+#gmSupport *, #gmSupport *::before, #gmSupport *::after { box-sizing: border-box; }
+#gmSupport[hidden] { display: none !important; }
+#gmSupport .gm-support-box {
+  position: relative; width: min(390px, 100%); padding: 22px 22px 18px; text-align: center;
+  background:
+    linear-gradient(180deg, rgba(255, 249, 232, .94) 0%, rgba(255, 246, 222, .94) 100%),
+    url("./img/bg_bubbles.png") center bottom / cover no-repeat;
+  border: 2px solid #E9C36B; border-radius: 18px; color: #5a4014;
+  box-shadow: 0 7px 0 rgba(110, 75, 20, .16), 0 18px 40px rgba(20, 30, 50, .35);
+}
+#gmSupport .gm-support-close {
+  position: absolute; top: 9px; right: 10px; width: 28px; height: 28px; padding: 0 0 2px;
+  border: 0; border-radius: 50%; background: #F3DFAE; color: #6b4a12;
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+#gmSupport .gm-support-close:hover { background: #EAD093; }
+#gmSupport .gm-support-badge {
+  display: inline-block; margin: 0 auto 8px; padding: 4px 10px; border-radius: 999px;
+  background: #FFE6A6; border: 1px solid #E3B85C; color: #9A5A12;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; line-height: 1;
+}
+#gmSupport .gm-support-title { margin: 0 0 8px; font-size: 21px; font-weight: 800; color: #6b4a12; line-height: 1.15; }
+#gmSupport .gm-support-text { margin: 0 0 13px; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: #6b4a12; }
+#gmSupport .gm-support-email {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; padding: 10px 14px; border-radius: 12px;
+  border: 2px dashed #E3B85C; background: #FFF7DF; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+  transition: background .12s ease, border-color .12s ease;
+}
+#gmSupport .gm-support-email:hover { background: #FFF1C9; border-color: #D89A24; }
+#gmSupport .gm-support-email:focus-visible { outline: 2px solid #F0A400; outline-offset: 2px; }
+#gmSupport .gm-support-email-text { font-size: 16px; font-weight: 800; color: #7a4210; line-height: 1.15; letter-spacing: .1px; }
+#gmSupport .gm-support-email-copy { font-size: 9.5px; font-weight: 800; color: #B07A1E; text-transform: uppercase; letter-spacing: .5px; line-height: 1.1; }
+#gmSupport .gm-support-email.is-copied { background: #EFF8E4; border-color: #8CC46A; }
+#gmSupport .gm-support-email.is-copied .gm-support-email-copy { color: #4D8A2D; }
+#gmSupport .gm-support-note { margin: 11px 0 0; font-size: 10.5px; font-weight: 600; line-height: 1.4; color: #9b7c45; }
 
 /* ============================================================
    МОБИЛЬНАЯ ВЕРСИЯ / УЗКИЙ IFRAME VK (до 820px)
@@ -9572,7 +9805,7 @@ html.vk-mode #cabinet .cab-vk-card {
     order: 2; padding: 10px 14px 16px; overflow: hidden;
     background-size: 100% auto;
   }
-  #helloDialog.gm .gm-right { order: 3; height: 330px !important; padding: 8px 10px; overflow: hidden; }
+  #helloDialog.gm .gm-right { order: 3; height: 520px !important; padding: 8px 10px; overflow: hidden; }
   #helloDialog.gm .gm-bonus,
   #helloDialog.gm .gm-sticker,
   #helloDialog.gm .gm-hud,
@@ -9589,6 +9822,7 @@ html.vk-mode #cabinet .cab-vk-card {
     margin: -2px auto 6px; width: auto;
   }
   #helloDialog.gm #playnick { padding: 0 16px; }
+  #helloDialog.gm .gm-online { position: static; left: auto; bottom: auto; transform: none; margin-top: 14px; }
   #helloDialog.gm #skinButton { width: 76px; height: 76px; }
   #helloDialog.gm #playnick .gm-play { margin-top: 10px; }
   #helloDialog.gm .gm-left .gm-avatar-ring { width: 72px; height: 72px; margin: 0 auto; }
@@ -9600,10 +9834,77 @@ html.vk-mode #cabinet .cab-vk-card {
   #helloDialog.gm .gm-right .gm-rate-head { padding-right: 40px; }
   #helloDialog.gm .gm-rate-tabs::after {
     content: "ТОП-100"; margin-left: auto; padding: 0 5px 0 8px;
-    font-size: 9.5px; font-weight: 800; color: #a5874a; letter-spacing: .2px; white-space: nowrap;
+    font-size: 9.5px; font-weight: 800; color: #B96718; letter-spacing: .2px; white-space: nowrap;
   }
   #helloDialog.gm .gm-toast { position: fixed; bottom: 18px; }
 }
+
+/* ============================================================
+   ЭКРАНЫ ПОДКЛЮЧЕНИЯ И ОБРЫВА СВЯЗИ
+   ============================================================ */
+#connecting, #disconnected {
+  /* Сразу показываем map.png за окном подключения, не дожидаясь отрисовки игрового canvas */
+  background-color: #A6D7FE !important;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(8, 22, 42, .06) 0%, rgba(8, 22, 42, .26) 100%),
+    url("./img/map.png") !important;
+  background-repeat: no-repeat, repeat !important;
+  background-position: center center, center center !important;
+  background-size: auto, 512px 512px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#connecting .connecting-box, #disconnected .connecting-box {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; width: min(370px, calc(100vw - 28px)); margin: 0; padding: 18px 22px 20px;
+  text-align: center; color: #5a3c0c;
+  background: linear-gradient(180deg, #FFFDF6 0%, #FFF4DC 100%);
+  border: 2px solid #E7C273; border-radius: 20px;
+  box-shadow: 0 7px 0 rgba(110, 75, 20, .18), 0 20px 44px rgba(10, 25, 50, .42), inset 0 0 0 3px rgba(255, 255, 255, .55);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+#connecting .connecting-box::before, #disconnected .connecting-box::before {
+  content: "АГАРИО"; display: block; width: fit-content; margin: 0 auto 8px; padding: 4px 11px;
+  border-radius: 999px; background: #F6E3B4; border: 1px solid #E3C27A; color: #9b7c45;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 1px; line-height: 1;
+}
+#connecting .connecting-box h2, #disconnected .connecting-box h2 {
+  margin: 0 0 6px; padding: 0; font-size: 23px; font-weight: 800; line-height: 1.15; letter-spacing: 0;
+  color: #6b4a12; text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+}
+#disconnected .connecting-box h2 { color: #A5471C; }
+#connect-status, #disconnect-status {
+  margin: 0 0 15px; padding: 0; min-height: 18px; font-size: 13px; font-weight: 600; line-height: 1.4; color: #7a5a22;
+}
+#connecting .connect-progress-wrap, #disconnected .connect-progress-wrap {
+  width: 100%; height: 14px; margin: 0 0 4px; padding: 2px; border-radius: 999px; overflow: hidden;
+  background: #EAD7A8;
+  box-shadow: inset 0 2px 3px rgba(110, 75, 20, .28), 0 1px 0 rgba(255, 255, 255, .65);
+}
+#connect-progress {
+  position: relative; height: 100%; min-width: 8px; border-radius: 999px; overflow: hidden;
+  background: linear-gradient(90deg, #FFD25A 0%, #F7B12C 55%, #EE8F1A 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  transition: width .25s ease;
+}
+#connect-progress::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 0 35%, rgba(255, 255, 255, .42) 45% 55%, transparent 65% 100%);
+  background-size: 200% 100%; animation: gmConnectShine 1.3s linear infinite;
+}
+@keyframes gmConnectShine {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+#reconnect-btn {
+  width: 100%; height: 40px; margin-top: 2px; border: 0; border-radius: 11px;
+  background: linear-gradient(180deg, #63B6FF 0%, #2F86E8 100%);
+  color: #fff; font: 800 14px/1 "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer;
+  box-shadow: 0 3px 0 #1757A8, inset 0 1px 0 rgba(255, 255, 255, .4);
+  text-shadow: 0 1px 1px rgba(0, 30, 90, .4);
+}
+#reconnect-btn:hover { filter: brightness(1.06); }
+#reconnect-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1757A8, inset 0 1px 0 rgba(255, 255, 255, .4); }
 </style>
 </head>
 <body>
@@ -9720,10 +10021,16 @@ html.vk-mode #cabinet .cab-vk-card {
           </div>
           <div class="gm-server-wrap">
             <select id="gmServerSelect" class="gm-server-select" aria-label="Сервер" onchange="setServer(this.value, true)">
-              <option value="ffa">FFA</option>
-              <option value="exp">EXP</option>
+              <option value="ffa">FFA - Москва</option>
+              <option value="exp">Experemental</option>
               <option value="ms">MegaSplit</option>
-              <option value="pvp1">PvP</option>
+              <option value="cs">CrazySplit</option>
+              <option value="pvp1">pvp1</option>
+              <option value="pvp2">pvp2</option>
+              <option value="fatboy48">fatboy48</option>
+              <option value="tournament">Tournament 2x2</option>
+              <option value="tournament2">Tournament 3x3</option>
+              <option value="tournament3">Tournament 4x4</option>
             </select>
             <span class="gm-updown" aria-hidden="true">▲<br>▼</span>
           </div>
@@ -9741,7 +10048,7 @@ html.vk-mode #cabinet .cab-vk-card {
 
         <div class="gm-small-row">
           <button type="button" class="gm-small" id="gmHowToBtn">Как играть?</button>
-          <a class="gm-small gm-support" href="mailto:ikometai@yandex.ru" title="Написать в поддержку: ikometai@yandex.ru">Техподдержка</a>
+          <a class="gm-small gm-support" id="gmSupportBtn" href="mailto:ikometai@yandex.ru" title="Написать в поддержку: ikometai@yandex.ru">Техподдержка</a>
         </div>
         <button type="button" class="gm-vk-ad" id="gmVkRewardAd" hidden>Смотреть рекламу — +50 монет</button>
         <div class="gm-online" id="gmOnlineTotal" role="status" aria-live="polite" title="Всего в игре, в наблюдении и на всех серверах">
@@ -9763,9 +10070,14 @@ html.vk-mode #cabinet .cab-vk-card {
       <ul class="cab-rating-list" id="cabinetRatingList">
         <li class="cabinet-skin-empty" style="display:block">Загрузка…</li>
       </ul>
-      <button type="button" class="gm-rate-more" id="gmRateMore" aria-label="Прокрутить рейтинг вниз" title="Листать рейтинг">
-        <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2.5 L12 12.5 L22 2.5 L19.5 0.5 L12 8.5 L4.5 0.5 Z" fill="currentColor"/></svg>
-      </button>
+      <div class="gm-rate-nav" aria-label="Листать рейтинг">
+        <button type="button" class="gm-rate-arrow gm-rate-prev" id="gmRatePrev" aria-label="Предыдущие игроки" title="Назад" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.5 L22 12 L4 21.5 Z" fill="url(#gmRateArrowGradP)" stroke="#B86A00" stroke-width="2" stroke-linejoin="round"/><defs><linearGradient id="gmRateArrowGradP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84A"/><stop offset="1" stop-color="#F2A100"/></linearGradient></defs></svg>
+        </button>
+        <button type="button" class="gm-rate-arrow gm-rate-next" id="gmRateMore" aria-label="Следующие игроки" title="Вперёд">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.5 L22 12 L4 21.5 Z" fill="url(#gmRateArrowGradN)" stroke="#B86A00" stroke-width="2" stroke-linejoin="round"/><defs><linearGradient id="gmRateArrowGradN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84A"/><stop offset="1" stop-color="#F2A100"/></linearGradient></defs></svg>
+        </button>
+      </div>
     </section>
 
   </div>
@@ -9830,8 +10142,6 @@ html.vk-mode #cabinet .cab-vk-card {
 </div>
 </div>
 
-<button type="button" id="gmMenuBtn" aria-label="Открыть главное меню">☰ Меню</button>
-
 <div id="vkDocModal" class="vk-doc-modal" hidden role="dialog" aria-modal="true" aria-label="Документ">
   <div class="vk-doc-box">
     <div class="vk-doc-head">
@@ -9845,20 +10155,44 @@ html.vk-mode #cabinet .cab-vk-card {
 <div id="gmHowTo" class="gm-howto" hidden role="dialog" aria-modal="true" aria-labelledby="gmHowToTitle">
   <div class="gm-howto-box">
     <button type="button" class="gm-howto-close" id="gmHowToClose" aria-label="Закрыть">×</button>
-    <div class="gm-howto-title" id="gmHowToTitle">Как играть?</div>
-    <div class="gm-howto-list">
-      <div class="gm-howto-item"><span>1</span><p><b>Двигайся за курсором.</b> На компьютере персонаж плывёт к мышке, на телефоне — к пальцу.</p></div>
-      <div class="gm-howto-item"><span>2</span><p><b>Собирай еду и шарики поменьше.</b> Чем больше масса, тем крупнее твой персонаж.</p></div>
-      <div class="gm-howto-item"><span>3</span><p><b>Пробел или Split</b> — разделиться на несколько клеток. <b>W или Eject</b> — выбросить немного массы.</p></div>
-      <div class="gm-howto-item"><span>4</span><p><b>Ешь соперников меньше себя</b> и поднимайся выше в рейтинге. Вирусы лучше обходить стороной.</p></div>
+    <div class="gm-howto-stage" id="gmHowToStage" role="button" tabindex="0" title="Нажми, чтобы открыть следующий лист" aria-label="Листать обучение">
+      <div class="gm-howto-art" id="gmHowToArt"></div>
+      <div class="gm-howto-counter" id="gmHowToCounter">1 / 7</div>
     </div>
-    <button type="button" class="gm-howto-ok" id="gmHowToOk">Понятно</button>
+    <div class="gm-howto-title" id="gmHowToTitle">Как играть?</div>
+    <p class="gm-howto-text" id="gmHowToText"></p>
+    <div class="gm-howto-dots" id="gmHowToDots" aria-hidden="true"></div>
+    <div class="gm-howto-nav">
+      <button type="button" class="gm-howto-arrow gm-howto-prev" id="gmHowToPrev" aria-label="Предыдущий лист" title="Назад">‹</button>
+      <button type="button" class="gm-howto-arrow gm-howto-next" id="gmHowToNext" aria-label="Следующий лист" title="Дальше">›</button>
+    </div>
+    <button type="button" class="gm-howto-ok" id="gmHowToOk" hidden>Понятно</button>
+  </div>
+</div>
+
+<div id="gmSupport" class="gm-support" hidden role="dialog" aria-modal="true" aria-labelledby="gmSupportTitle">
+  <div class="gm-support-box">
+    <button type="button" class="gm-support-close" id="gmSupportClose" aria-label="Закрыть">×</button>
+    <div class="gm-support-badge">Поддержка игры</div>
+    <div class="gm-support-title" id="gmSupportTitle">Техподдержка «Агарио»</div>
+    <p class="gm-support-text">Это официальная поддержка онлайн-игры «Агарио». Напишите нам, если возникла проблема со входом, сервером, игровым прогрессом, скинами или оплатой. Опишите ситуацию и укажите никнейм, сервер и время.</p>
+    <div class="gm-support-email" id="gmSupportCopy" role="button" tabindex="0" title="Скопировать почту поддержки">
+      <span class="gm-support-email-text" id="gmSupportEmail">ikometai@yandex.ru</span>
+      <span class="gm-support-email-copy" id="gmSupportCopyState">Нажмите, чтобы скопировать</span>
+    </div>
+    <p class="gm-support-note">Скопируйте почту и напишите нам с любого почтового ящика. Отвечаем в течение 7 календарных дней.</p>
   </div>
 </div>
 
 <script>
 (function () {
   "use strict";
+  // Настройки выносим на уровень body, чтобы затемнение было полноэкранным,
+  // как у окон «Как играть?» и «Техподдержка», а не только внутри меню.
+  var settingsRoot = document.getElementById("mainui-settings");
+  if (settingsRoot && settingsRoot.parentElement !== document.body) {
+    document.body.appendChild(settingsRoot);
+  }
   var toastEl = document.getElementById("gm-toast");
   var toastTimer = null;
 
@@ -9893,26 +10227,323 @@ html.vk-mode #cabinet .cab-vk-card {
   if (prev) prev.addEventListener("click", openSkins);
   if (next) next.addEventListener("click", openSkins);
 
-  // Возврат в главное меню во время игры (важно для мобильных и VK WebView)
-  var menuBtn = document.getElementById("gmMenuBtn");
-  if (menuBtn) menuBtn.addEventListener("click", function () {
-    if (window.game && typeof window.game.showOverlays === "function") {
-      window.game.showOverlays(false);
-    }
-  });
-
-  // Окно «Как играть?»
+  // Окно «Как играть?» — листалка с визуальными листами
   var howTo = document.getElementById("gmHowTo");
+  var HOWTO_SLIDES = [
+    {
+      title: "Ты — клетка",
+      text: "Твой персонаж — это <b>клетка</b>. Она двигается в сторону курсора мыши на компьютере или пальца на экране телефона.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Клетка двигается к курсору">
+        <defs><radialGradient id="ht1" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient></defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <circle cx="54" cy="58" r="11" fill="#FFE7A0" opacity=".7"/><circle cx="310" cy="132" r="18" fill="#FFE7A0" opacity=".7"/><circle cx="288" cy="44" r="8" fill="#FFE7A0" opacity=".7"/>
+        <path d="M166 96 C204 90 236 84 270 78" stroke="#C07A20" stroke-width="3" stroke-dasharray="7 7" fill="none" stroke-linecap="round"/>
+        <path d="M262 68 L284 78 L262 89 Z" fill="#E39A16" stroke="#A85F00" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="112" cy="100" r="36" fill="url(#ht1)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="100" cy="90" r="4.5" fill="#6B4A12"/><circle cx="124" cy="90" r="4.5" fill="#6B4A12"/>
+        <path d="M100 106 Q112 120 124 106" stroke="#6B4A12" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="304" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8A5A1A">курсор / палец</text>
+        <text x="112" y="158" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#8A5A1A">ты — клетка</text>
+      </svg>`
+    },
+    {
+      title: "Собирай еду",
+      text: "Маленькие цветные шарики — это <b>еда</b>. Съедай её, чтобы набрать массу и стать больше.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Клетка собирает еду">
+        <defs><radialGradient id="ht2" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient></defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <circle cx="54" cy="42" r="7" fill="#67C23A" stroke="#3E8E1E" stroke-width="2"/><circle cx="92" cy="138" r="8" fill="#FF6B9A" stroke="#C93D6B" stroke-width="2"/>
+        <circle cx="302" cy="42" r="7" fill="#4FA9FF" stroke="#2673C4" stroke-width="2"/><circle cx="300" cy="142" r="8" fill="#B57BFF" stroke="#7B45C7" stroke-width="2"/>
+        <circle cx="176" cy="38" r="6" fill="#FF9F43" stroke="#C86A14" stroke-width="2"/><circle cx="128" cy="130" r="6" fill="#4FA9FF" stroke="#2673C4" stroke-width="2"/>
+        <path d="M68 52 C120 60 170 72 214 84" stroke="#C07A20" stroke-width="2.5" stroke-dasharray="6 6" fill="none" stroke-linecap="round"/>
+        <path d="M100 136 C140 122 180 112 214 104" stroke="#C07A20" stroke-width="2.5" stroke-dasharray="6 6" fill="none" stroke-linecap="round"/>
+        <circle cx="246" cy="96" r="36" fill="url(#ht2)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="234" cy="86" r="4.5" fill="#6B4A12"/><circle cx="258" cy="86" r="4.5" fill="#6B4A12"/>
+        <path d="M234 102 Q246 116 258 102" stroke="#6B4A12" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="246" y="156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#8A5A1A">+ масса</text>
+      </svg>`
+    },
+    {
+      title: "Большой ест маленького",
+      text: "Если твоя клетка <b>больше</b> соперника — догоняй и съедай его. Маленькая клетка не может съесть большую: убегай или набирай массу.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Большая клетка ест маленькую">
+        <defs>
+          <radialGradient id="ht3a" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient>
+          <radialGradient id="ht3b" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FF8E8E"/><stop offset="1" stop-color="#E84B4B"/></radialGradient>
+        </defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <circle cx="312" cy="42" r="11" fill="#FFE7A0" opacity=".7"/><circle cx="310" cy="140" r="15" fill="#FFE7A0" opacity=".7"/>
+        <path d="M154 98 C178 96 194 96 212 97" stroke="#C07A20" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-linecap="round"/>
+        <path d="M205 87 L226 97 L205 108 Z" fill="#E39A16" stroke="#A85F00" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="104" cy="102" r="42" fill="url(#ht3a)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="91" cy="91" r="5" fill="#6B4A12"/><circle cx="117" cy="91" r="5" fill="#6B4A12"/>
+        <path d="M81 104 Q104 128 127 104 Z" fill="#6B4A12"/>
+        <circle cx="252" cy="98" r="21" fill="url(#ht3b)" stroke="#B72F2F" stroke-width="3"/>
+        <circle cx="245" cy="93" r="3" fill="#5A1414"/><circle cx="259" cy="93" r="3" fill="#5A1414"/>
+        <path d="M246 106 Q252 101 258 106" stroke="#5A1414" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <text x="104" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#8A5A1A">большой</text>
+        <text x="252" y="142" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#9A4B1A">маленький</text>
+      </svg>`
+    },
+    {
+      title: "SPACE — разделиться",
+      text: "Нажми <b>Пробел</b> или кнопку <b>Split</b>, чтобы разделиться на несколько клеток. Так можно быстрее двигаться и атаковать.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Клетка делится по пробелу">
+        <defs><radialGradient id="ht4" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient></defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <rect x="236" y="14" width="104" height="30" rx="8" fill="#FFF7DF" stroke="#D9A84A" stroke-width="2"/>
+        <text x="288" y="34" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#7A4210">SPACE</text>
+        <path d="M124 88 C146 72 166 62 184 58" stroke="#C07A20" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>
+        <path d="M132 106 C160 104 186 102 208 100" stroke="#C07A20" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>
+        <path d="M122 116 C142 130 158 139 172 143" stroke="#C07A20" stroke-width="3" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>
+        <circle cx="80" cy="100" r="31" fill="url(#ht4)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="70" cy="92" r="4" fill="#6B4A12"/><circle cx="90" cy="92" r="4" fill="#6B4A12"/>
+        <path d="M70 106 Q80 117 90 106" stroke="#6B4A12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="207" cy="52" r="18" fill="url(#ht4)" stroke="#E39A12" stroke-width="3"/>
+        <circle cx="200" cy="47" r="2.8" fill="#6B4A12"/><circle cx="214" cy="47" r="2.8" fill="#6B4A12"/>
+        <circle cx="234" cy="99" r="17" fill="url(#ht4)" stroke="#E39A12" stroke-width="3"/>
+        <circle cx="228" cy="94" r="2.6" fill="#6B4A12"/><circle cx="240" cy="94" r="2.6" fill="#6B4A12"/>
+        <circle cx="196" cy="148" r="16" fill="url(#ht4)" stroke="#E39A12" stroke-width="3"/>
+        <circle cx="190" cy="143" r="2.6" fill="#6B4A12"/><circle cx="202" cy="143" r="2.6" fill="#6B4A12"/>
+        <text x="80" y="154" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#8A5A1A">одна клетка</text>
+        <text x="282" y="142" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#8A5A1A">несколько клеток</text>
+      </svg>`
+    },
+    {
+      title: "W — выбросить массу",
+      text: "Нажми <b>W</b> или кнопку <b>Eject</b>, чтобы выбросить немного массы. Её можно съесть самому или накормить союзника.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Клетка выбрасывает массу по клавише W">
+        <defs>
+          <radialGradient id="ht5a" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient>
+          <radialGradient id="ht5b" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#B9F08A"/><stop offset="1" stop-color="#6FC33C"/></radialGradient>
+        </defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <rect x="86" y="14" width="38" height="32" rx="8" fill="#FFF7DF" stroke="#D9A84A" stroke-width="2"/>
+        <text x="105" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#7A4210">W</text>
+        <circle cx="126" cy="96" r="6" fill="#FFB13B" stroke="#C97712" stroke-width="2"/><circle cx="148" cy="88" r="6" fill="#FFB13B" stroke="#C97712" stroke-width="2"/>
+        <circle cx="170" cy="100" r="6" fill="#FFB13B" stroke="#C97712" stroke-width="2"/><circle cx="192" cy="90" r="6" fill="#FFB13B" stroke="#C97712" stroke-width="2"/>
+        <circle cx="214" cy="100" r="6" fill="#FFB13B" stroke="#C97712" stroke-width="2"/>
+        <path d="M228 98 C250 95 266 94 280 94" stroke="#C07A20" stroke-width="2.5" stroke-dasharray="6 5" fill="none" stroke-linecap="round"/>
+        <circle cx="80" cy="102" r="32" fill="url(#ht5a)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="70" cy="93" r="4" fill="#6B4A12"/><circle cx="90" cy="93" r="4" fill="#6B4A12"/>
+        <path d="M70 107 Q80 118 90 107" stroke="#6B4A12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="306" cy="94" r="20" fill="url(#ht5b)" stroke="#3E8E1E" stroke-width="3"/>
+        <circle cx="299" cy="90" r="3" fill="#25520F"/><circle cx="313" cy="90" r="3" fill="#25520F"/>
+        <path d="M299 101 Q306 108 313 101" stroke="#25520F" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <text x="306" y="134" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#4D7A26">союзник</text>
+        <text x="80" y="154" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#8A5A1A">ты</text>
+      </svg>`
+    },
+    {
+      title: "Вирус лопает игрока",
+      text: "Большая клетка, которая съест зелёный <b>вирус</b>, лопает и разрывается на много маленьких клеток. Не ешь вирус, если не готов к разделению.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вирус взрывает большую клетку">
+        <defs><radialGradient id="ht6" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient></defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <circle cx="304" cy="136" r="16" fill="#FFE7A0" opacity=".7"/><circle cx="42" cy="46" r="10" fill="#FFE7A0" opacity=".7"/>
+        <path d="M100 96 C126 92 146 94 164 96" stroke="#C07A20" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-linecap="round"/>
+        <path d="M158 86 L180 96 L158 107 Z" fill="#E39A16" stroke="#A85F00" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="66" cy="100" r="28" fill="url(#ht6)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="56" cy="93" r="4" fill="#6B4A12"/><circle cx="76" cy="93" r="4" fill="#6B4A12"/>
+        <path d="M61 110 Q66 105 71 110" stroke="#6B4A12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M218 54 L230 75 L258 62 L241 83 L270 96 L243 108 L258 132 L230 119 L218 140 L206 119 L178 132 L195 108 L166 96 L195 84 L178 60 L206 75 Z" fill="#5FBF3A" stroke="#2F7A1D" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="207" cy="92" r="4" fill="#2F7A1D"/><circle cx="229" cy="92" r="4" fill="#2F7A1D"/>
+        <path d="M208 108 Q218 101 228 108" stroke="#2F7A1D" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="150" cy="56" r="11" fill="url(#ht6)" stroke="#D9900A" stroke-width="2.5"/>
+        <circle cx="288" cy="52" r="10" fill="url(#ht6)" stroke="#D9900A" stroke-width="2.5"/>
+        <circle cx="302" cy="118" r="9" fill="url(#ht6)" stroke="#D9900A" stroke-width="2.5"/>
+        <circle cx="156" cy="136" r="9" fill="url(#ht6)" stroke="#D9900A" stroke-width="2.5"/>
+        <circle cx="244" cy="154" r="7" fill="url(#ht6)" stroke="#D9900A" stroke-width="2.5"/>
+        <text x="218" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#2F7A1D">вирус</text>
+        <text x="66" y="150" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#8A5A1A">большая клетка</text>
+      </svg>`
+    },
+    {
+      title: "Корми вирус — он выстрелит",
+      text: "Корми вирус массой с помощью <b>W</b>: накормленный вирус <b>делится</b> и выстреливает новым вирусом в сторону соперника.",
+      art: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Игрок кормит вирус, и вирус выстреливает новым вирусом">
+        <defs><radialGradient id="ht7" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#FFE76A"/><stop offset="1" stop-color="#FFC21A"/></radialGradient></defs>
+        <rect x="2" y="2" width="356" height="176" rx="14" fill="#F9E6B8"/>
+        <rect x="86" y="14" width="38" height="32" rx="8" fill="#FFF7DF" stroke="#D9A84A" stroke-width="2"/>
+        <text x="105" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" fill="#7A4210">W</text>
+        <circle cx="104" cy="104" r="5" fill="#FFB13B" stroke="#C97712" stroke-width="2"/><circle cx="122" cy="96" r="5" fill="#FFB13B" stroke="#C97712" stroke-width="2"/>
+        <circle cx="140" cy="106" r="5" fill="#FFB13B" stroke="#C97712" stroke-width="2"/><circle cx="155" cy="97" r="5" fill="#FFB13B" stroke="#C97712" stroke-width="2"/>
+        <circle cx="62" cy="108" r="28" fill="url(#ht7)" stroke="#E39A12" stroke-width="4"/>
+        <circle cx="52" cy="101" r="4" fill="#6B4A12"/><circle cx="72" cy="101" r="4" fill="#6B4A12"/>
+        <path d="M52 114 Q62 124 72 114" stroke="#6B4A12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M176 67 L186 85 L208 77 L195 91 L220 102 L195 112 L208 127 L186 118 L176 138 L166 118 L144 127 L157 112 L132 102 L157 91 L144 77 L166 85 Z" fill="#5FBF3A" stroke="#2F7A1D" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="176" cy="102" rx="9" ry="6" fill="#2F7A1D" opacity=".35"/>
+        <path d="M216 88 C244 72 268 64 290 62" stroke="#C07A20" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-linecap="round"/>
+        <path d="M286 52 L308 62 L286 72 Z" fill="#E39A16" stroke="#A85F00" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M310 42 L317 55 L331 49 L322 61 L336 64 L322 68 L331 79 L317 73 L310 86 L303 73 L289 79 L298 68 L284 64 L298 60 L289 49 L303 55 Z" fill="#5FBF3A" stroke="#2F7A1D" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="310" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="800" fill="#2F7A1D">новый вирус</text>
+        <text x="62" y="150" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#8A5A1A">ты</text>
+        <text x="176" y="160" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#2F7A1D">вирус</text>
+      </svg>`
+    }
+  ];
+  var howToState = { index: 0, touchX: null, swiped: false };
+  var howToArt = document.getElementById("gmHowToArt");
+  var howToTitle = document.getElementById("gmHowToTitle");
+  var howToText = document.getElementById("gmHowToText");
+  var howToCounter = document.getElementById("gmHowToCounter");
+  var howToDots = document.getElementById("gmHowToDots");
+  var howToStage = document.getElementById("gmHowToStage");
+  var howToPrev = document.getElementById("gmHowToPrev");
+  var howToNext = document.getElementById("gmHowToNext");
+  function renderHowTo() {
+    var last = HOWTO_SLIDES.length - 1;
+    if (howToState.index < 0) howToState.index = 0;
+    if (howToState.index > last) howToState.index = last;
+    var i = howToState.index;
+    var slide = HOWTO_SLIDES[i];
+    if (howToArt) howToArt.innerHTML = slide.art;
+    if (howToTitle) howToTitle.textContent = slide.title;
+    if (howToText) howToText.innerHTML = slide.text;
+    if (howToCounter) howToCounter.textContent = (i + 1) + " / " + HOWTO_SLIDES.length;
+    if (howToDots) {
+      var dots = "";
+      for (var d = 0; d < HOWTO_SLIDES.length; d++) {
+        dots += '<button type="button" class="gm-howto-dot' + (d === i ? " is-active" : "") + '" data-howto-dot="' + d + '" aria-label="Лист ' + (d + 1) + '"></button>';
+      }
+      howToDots.innerHTML = dots;
+    }
+    if (howToPrev) howToPrev.hidden = i === 0;
+    if (howToNext) howToNext.hidden = i === last;
+    if (howOk) howOk.hidden = i !== last;
+    if (howToStage) howToStage.title = i === last ? "Последний лист" : "Нажми, чтобы открыть следующий лист";
+  }
+  function goHowTo(delta) {
+    var next = howToState.index + delta;
+    if (next < 0) next = 0;
+    if (next > HOWTO_SLIDES.length - 1) next = HOWTO_SLIDES.length - 1;
+    if (next === howToState.index) return;
+    howToState.index = next;
+    renderHowTo();
+  }
   function closeHowTo() { if (howTo) howTo.hidden = true; }
-  function openHowTo() { if (howTo) howTo.hidden = false; }
+  function openHowTo() {
+    if (!howTo) return;
+    howToState.index = 0;
+    howToState.touchX = null;
+    howToState.swiped = false;
+    renderHowTo();
+    howTo.hidden = false;
+  }
   var howBtn = document.getElementById("gmHowToBtn");
   var howClose = document.getElementById("gmHowToClose");
   var howOk = document.getElementById("gmHowToOk");
   if (howBtn) howBtn.addEventListener("click", openHowTo);
   if (howClose) howClose.addEventListener("click", closeHowTo);
   if (howOk) howOk.addEventListener("click", closeHowTo);
+  if (howToPrev) howToPrev.addEventListener("click", function () { goHowTo(-1); });
+  if (howToNext) howToNext.addEventListener("click", function () { goHowTo(1); });
+  if (howToDots) howToDots.addEventListener("click", function (e) {
+    var dot = e.target && e.target.closest ? e.target.closest("[data-howto-dot]") : null;
+    if (!dot) return;
+    howToState.index = Number(dot.getAttribute("data-howto-dot")) || 0;
+    renderHowTo();
+  });
+  if (howToStage) {
+    howToStage.addEventListener("click", function () {
+      if (howToState.swiped) { howToState.swiped = false; return; }
+      if (howToState.index < HOWTO_SLIDES.length - 1) goHowTo(1);
+    });
+    howToStage.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (howToState.index < HOWTO_SLIDES.length - 1) goHowTo(1);
+      }
+    });
+    howToStage.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches[0]) howToState.touchX = e.touches[0].clientX;
+      howToState.swiped = false;
+    }, { passive: true });
+    howToStage.addEventListener("touchend", function (e) {
+      if (howToState.touchX == null) return;
+      var t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      var dx = t.clientX - howToState.touchX;
+      howToState.touchX = null;
+      if (Math.abs(dx) > 35) {
+        howToState.swiped = true;
+        goHowTo(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
   if (howTo) howTo.addEventListener("click", function (e) { if (e.target === howTo) closeHowTo(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHowTo(); });
+  document.addEventListener("keydown", function (e) {
+    if (!howTo || howTo.hidden) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); goHowTo(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goHowTo(-1); }
+  });
+  renderHowTo();
+
+  // Баннер техподдержки
+  var supportModal = document.getElementById("gmSupport");
+  function closeSupport() { if (supportModal) supportModal.hidden = true; }
+  function openSupport() { if (supportModal) supportModal.hidden = false; }
+  var supportBtn = document.getElementById("gmSupportBtn");
+  var supportClose = document.getElementById("gmSupportClose");
+  if (supportBtn) supportBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    openSupport();
+  });
+  if (supportClose) supportClose.addEventListener("click", closeSupport);
+  if (supportModal) supportModal.addEventListener("click", function (e) { if (e.target === supportModal) closeSupport(); });
+
+  // Копирование почты поддержки по нажатию (без почтового клиента и лишней кнопки)
+  var supportCopy = document.getElementById("gmSupportCopy");
+  var supportCopyState = document.getElementById("gmSupportCopyState");
+  var supportCopyTimer = null;
+  function setSupportCopyState(ok) {
+    if (!supportCopy || !supportCopyState) return;
+    supportCopy.classList.toggle("is-copied", !!ok);
+    supportCopyState.textContent = ok ? "Скопировано ✓" : "Нажмите, чтобы скопировать";
+    clearTimeout(supportCopyTimer);
+    if (ok) supportCopyTimer = setTimeout(function () {
+      supportCopy.classList.remove("is-copied");
+      supportCopyState.textContent = "Нажмите, чтобы скопировать";
+    }, 2200);
+  }
+  function copySupportEmail() {
+    var email = "ikometai@yandex.ru";
+    var fallback = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = email;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        setSupportCopyState(!!ok);
+      } catch (err) {
+        setSupportCopyState(false);
+      }
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(email).then(function () { setSupportCopyState(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+  if (supportCopy) {
+    supportCopy.addEventListener("click", copySupportEmail);
+    supportCopy.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        copySupportEmail();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeHowTo(); closeSupport(); }
+  });
 })();
 </script>
 
@@ -9948,7 +10579,7 @@ html.vk-mode #cabinet .cab-vk-card {
       Array.prototype.forEach.call(selectEl.options, function (option) {
         if (!Object.prototype.hasOwnProperty.call(totals, option.value)) return;
         var label = SERVER_OPTION_LABELS[option.value] || option.value;
-        option.textContent = label + " — " + totals[option.value] + " онлайн";
+        option.textContent = label + " (" + totals[option.value] + ")";
       });
     }
   }
@@ -10278,7 +10909,7 @@ html.vk-mode #cabinet .cab-vk-card {
 <input type="text" id="chat_textbox" placeholder="Press enter to chat" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="agar-chat">
 <script>
 function openSettings() {
-    document.getElementById('mainui-settings').style.display = 'block';
+    document.getElementById('mainui-settings').style.display = 'flex';
     document.getElementById('mainui-play').classList.add('moveToTop');
 }
 function closeSettings() {
@@ -11262,6 +11893,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rating: null,
         nicknames: null,
         invTab: "nicks",
+        ratingPage: 0,
         selectedSkin: safeStorageGet("cabinetSkin"),
         vkName: "",
         vkAvatar: "",
@@ -11514,6 +12146,7 @@ document.addEventListener('DOMContentLoaded', () => {
             state._previewKey = previewKey;
             updateHomeSkinPreview();
         }
+        refreshRatingPinned();
     }
 
     function updateAuthUi() {
@@ -11715,6 +12348,107 @@ document.addEventListener('DOMContentLoaded', () => {
         updateShopAuthHint();
     }
 
+    const RATING_PAGE_SIZE = 10;
+
+    function formatRatingScore(value) {
+        const n = Math.max(0, Math.round(Number(value) || 0));
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function ratingAvatarUrl(player) {
+        let av = player && player.account_avatar ? player.account_avatar : "";
+        if (!/^https?:\/\//i.test(av)) av = SKIN_FALLBACK;
+        return av;
+    }
+
+    function ratingTone(place) {
+        return place === 1 ? "is-gold" : place === 2 ? "is-silver" : place === 3 ? "is-bronze" : "is-green";
+    }
+
+    function ratingRowHtml(player) {
+        const pos = player.position != null ? player.position : "—";
+        const place = Number(pos);
+        const uid = player.uid != null ? player.uid : "—";
+        const lvl = getLevel(player.xp || 0);
+        const score = formatRatingScore(player.xp || 0);
+        const isMe = !isVkMode() && state.uid != null && String(state.uid) === String(uid);
+        const cls = ratingTone(place) + (isMe ? " is-me" : "");
+        const av = ratingAvatarUrl(player);
+        return '<li class="' + cls + '">' +
+            '<div class="cab-rating-pos">' + escapeHtml(String(pos)) + "</div>" +
+            '<div class="cab-rating-av" style="background-image:url(\'' + av.replace(/'/g, "%27") + "')\"></div>" +
+            '<div class="cab-rating-meta">' +
+            '<span class="cab-rating-id">ID ' + escapeHtml(String(uid)) + "</span>" +
+            '<span class="cab-rating-lvl">' + lvl + "</span>" +
+            "</div>" +
+            '<div class="cab-rating-score">' + score + "</div>" +
+            "</li>";
+    }
+
+    function ratingPinnedHtml(rows) {
+        // Показываем строку только владельцу ЛК: вместо ника — ID личного кабинета.
+        // Гости и VK-пользователи без ЛК в рейтинге себя не видят.
+        if (isVkMode() || state.uid == null) return "";
+        const uid = String(state.uid);
+        let found = null;
+        found = (rows || []).find((p) => p && p.uid != null && String(p.uid) === uid) || null;
+        const rank = found && found.position != null ? String(found.position) : "999+";
+        const lvl = Math.max(1, getLevel(state.xp || 0));
+        let av = state.accountAvatar || SKIN_FALLBACK;
+        if (!/^https?:\/\//i.test(av)) av = SKIN_FALLBACK;
+        return '<li class="gm-rate-pinned' + (found ? " is-in-top" : "") + '" title="' +
+            (found ? "Ваше место в топ-100" : "Вас нет в топ-100") + '">' +
+            '<div class="cab-rating-pos">' + escapeHtml(rank) + "</div>" +
+            '<div class="cab-rating-av" style="background-image:url(\'' + av.replace(/'/g, "%27") + "')\"></div>" +
+            '<div class="cab-rating-meta">' +
+            '<span class="cab-rating-id">ID ' + escapeHtml(uid) + "</span>" +
+            '<span class="cab-rating-lvl">' + lvl + "</span>" +
+            "</div>" +
+            '<div class="cab-rating-score">0</div>' +
+            "</li>";
+    }
+
+    function setRatingNav(pages) {
+        const prevBtn = document.getElementById("gmRatePrev");
+        const nextBtn = document.getElementById("gmRateMore");
+        const page = state.ratingPage || 0;
+        if (prevBtn) prevBtn.hidden = !(pages > 1 && page > 0);
+        if (nextBtn) nextBtn.hidden = !(pages > 1 && page < pages - 1);
+    }
+
+    function renderRatingPage() {
+        if (!el.ratingList) return;
+        const rows = Array.isArray(state.rating) ? state.rating : [];
+        if (!rows.length) {
+            el.ratingList.innerHTML = '<li class="cabinet-skin-empty" style="display:block;grid-column:1/-1">Пусто.</li>';
+            setRatingNav(1);
+            return;
+        }
+        const pages = Math.max(1, Math.ceil(rows.length / RATING_PAGE_SIZE));
+        if (state.ratingPage >= pages) state.ratingPage = pages - 1;
+        if (state.ratingPage < 0) state.ratingPage = 0;
+        const start = state.ratingPage * RATING_PAGE_SIZE;
+        const pageRows = rows.slice(start, start + RATING_PAGE_SIZE);
+        el.ratingList.innerHTML = pageRows.map(ratingRowHtml).join("") + ratingPinnedHtml(rows);
+        setRatingNav(pages);
+    }
+
+    function refreshRatingPinned() {
+        if (!el.ratingList || !Array.isArray(state.rating) || !state.rating.length) return;
+        const old = el.ratingList.querySelector(".gm-rate-pinned");
+        if (!old) {
+            // ЛК загрузился после рейтинга — перерисовываем страницу, чтобы появилась строка ID и подсветка.
+            if (ratingPinnedHtml(state.rating)) renderRatingPage();
+            return;
+        }
+        const html = ratingPinnedHtml(state.rating);
+        if (!html) {
+            renderRatingPage();
+            return;
+        }
+        old.outerHTML = html;
+    }
+
     async function renderRating() {
         if (!el.ratingList) return;
         if (!state.rating) {
@@ -11725,31 +12459,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.rating = await res.json();
             } catch (e) {
                 el.ratingList.innerHTML = '<li class="cabinet-skin-empty" style="display:block;grid-column:1/-1">Не удалось загрузить рейтинг.</li>';
+                setRatingNav(1);
                 return;
             }
         }
-        const rows = Array.isArray(state.rating) ? state.rating : [];
-        if (!rows.length) {
-            el.ratingList.innerHTML = '<li class="cabinet-skin-empty" style="display:block;grid-column:1/-1">Пусто.</li>';
-            return;
-        }
-        el.ratingList.innerHTML = rows.map((player) => {
-            const pos = player.position != null ? player.position : "—";
-            const place = Number(pos);
-            const tone = place === 1 ? "is-gold" : place === 2 ? "is-silver" : place === 3 ? "is-bronze" : "is-green";
-            const uid = player.uid != null ? player.uid : "—";
-            const lvl = getLevel(player.xp || 0);
-            let av = player.account_avatar || "";
-            if (!/^https?:\/\//i.test(av)) av = SKIN_FALLBACK;
-            return '<li class="' + tone + '">' +
-                '<div class="cab-rating-pos">' + escapeHtml(String(pos)) + "</div>" +
-                '<div class="cab-rating-av" style="background-image:url(\'' + av.replace(/'/g, "%27") + "')\"></div>" +
-                '<div class="cab-rating-meta">' +
-                '<div class="cab-rating-id">ID ' + escapeHtml(String(uid)) + "</div>" +
-                "</div>" +
-                '<div class="cab-rating-lvl">' + lvl + "</div>" +
-                "</li>";
-        }).join("");
+        renderRatingPage();
     }
 
     async function renderSkins() {
@@ -12549,6 +13263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(t);
             t = setTimeout(updateHomeSkinPreview, 280);
             if (el.nick) el.nick.textContent = currentNick();
+            refreshRatingPinned();
         });
         const playBtn = document.getElementById("play");
         if (playBtn) {
@@ -12601,13 +13316,25 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener("click", () => setTab(btn.dataset.tab));
         });
         const rateMore = document.getElementById("gmRateMore");
+        const ratePrev = document.getElementById("gmRatePrev");
+        const ratingPages = () => Math.max(1, Math.ceil(((state.rating || []).length) / RATING_PAGE_SIZE));
         if (rateMore && el.ratingList) {
             rateMore.addEventListener("click", () => {
-                const list = el.ratingList;
-                const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
-                const nextTop = atBottom ? 0 : Math.min(list.scrollTop + 170, list.scrollHeight);
-                if (typeof list.scrollTo === "function") list.scrollTo({ top: nextTop, behavior: "smooth" });
-                else list.scrollTop = nextTop;
+                if (!Array.isArray(state.rating) || !state.rating.length) return;
+                const pages = ratingPages();
+                if ((state.ratingPage || 0) < pages - 1) {
+                    state.ratingPage = (state.ratingPage || 0) + 1;
+                    renderRatingPage();
+                }
+            });
+        }
+        if (ratePrev && el.ratingList) {
+            ratePrev.addEventListener("click", () => {
+                if (!Array.isArray(state.rating) || !state.rating.length) return;
+                if ((state.ratingPage || 0) > 0) {
+                    state.ratingPage = (state.ratingPage || 0) - 1;
+                    renderRatingPage();
+                }
             });
         }
         const logoutBtn = document.getElementById("cabLogoutBtn");
