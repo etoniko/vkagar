@@ -8638,23 +8638,22 @@ header#mainui-header { display: none !important; }
 /* маленькие кнопки + общий онлайн */
 #helloDialog.gm .gm-small-row { display: flex; justify-content: center; gap: 9px; width: 100%; margin-top: 11px; }
 #helloDialog.gm .gm-small {
-  flex: 0 1 auto; padding: 8px 12px 9px; border-radius: 11px; cursor: not-allowed;
+  flex: 0 1 auto; padding: 8px 12px 9px; border-radius: 11px; cursor: pointer;
   border: 2px solid #E3B85C; background: linear-gradient(180deg, #FFE27F, #F5C13F);
   color: #7a4a00; font-size: 11.5px; font-weight: 800; line-height: 1; white-space: nowrap;
   box-shadow: 0 3px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6);
+  text-decoration: none; transition: filter .12s ease, transform .1s ease;
 }
+#helloDialog.gm .gm-small:hover { filter: brightness(1.05); }
+#helloDialog.gm .gm-small:active { transform: translateY(2px); box-shadow: 0 1px 0 #C8942C, inset 0 1px 0 rgba(255, 255, 255, .6); }
 #helloDialog.gm .gm-online {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   margin-top: 8px; padding: 5px 14px; border-radius: 999px;
-  background: #EAF6E2; border: 1px solid #B5D99F; color: #3f6b2b;
+  background: #F6E3B4; border: 1px solid #E3C27A; color: #9b7c45;
   font-size: 10.5px; font-weight: 800; line-height: 1; cursor: default;
   font-variant-numeric: tabular-nums;
 }
-#helloDialog.gm .gm-online-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
-  background: #46B34A; box-shadow: 0 0 0 2px rgba(70, 179, 74, .2);
-}
-#helloDialog.gm .gm-online b { font-size: 12px; color: #2c5720; }
+#helloDialog.gm .gm-online b { font-size: 10.5px; color: #8a6a2a; font-weight: 800; }
 
 /* ---------- СПРАВА: рейтинг ---------- */
 #helloDialog.gm .gm-right {
@@ -8663,62 +8662,88 @@ header#mainui-header { display: none !important; }
   background: linear-gradient(180deg, rgba(253, 244, 217, .96) 0%, rgba(251, 237, 198, .88) 100%);
   border-color: rgba(231, 194, 115, .9);
 }
+#helloDialog.gm .gm-right {
+  background:
+    linear-gradient(180deg, rgba(253, 244, 218, .98) 0%, rgba(251, 235, 197, .98) 100%);
+  padding: 7px 9px 5px;
+}
 #helloDialog.gm .gm-rate-head {
-  display: flex; align-items: center; gap: 5px; padding: 2px 4px 4px 26px;
+  display: flex; align-items: center; gap: 5px; padding: 1px 6px 5px 6px;
   font-size: 15px; font-weight: 800; color: #8a6a2a; line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
 }
 #helloDialog.gm .gm-rate-star { color: #F2B100; font-size: 17px; line-height: 1; }
 #helloDialog.gm .gm-rate-tabs {
-  display: flex; gap: 2px; padding: 0 0 6px; margin-bottom: 4px;
-  border-bottom: 1px solid rgba(200, 160, 80, .35);
+  display: flex; align-items: center; gap: 2px; padding: 3px; margin-bottom: 0;
+  background: #F3DFAE; border: 1px solid #E3C27A; border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
 }
 #helloDialog.gm .gm-rate-tabs button {
-  border: 0; background: transparent; padding: 4px 9px; border-radius: 8px; cursor: pointer;
-  font-size: 12px; font-weight: 700; color: #a5874a; white-space: nowrap; line-height: 1.2;
+  border: 0; background: transparent; padding: 4px 9px; border-radius: 5px; cursor: pointer;
+  font-size: 11.5px; font-weight: 800; color: #9b7c45; white-space: nowrap; line-height: 1.15;
 }
-#helloDialog.gm .gm-rate-tabs button.is-active { color: #5a4014; background: rgba(255, 255, 255, .6); box-shadow: inset 0 -2px 0 #E3A21A; cursor: default; }
+#helloDialog.gm .gm-rate-tabs button.is-active {
+  color: #5a4014; background: #FFFDF4; cursor: default;
+  box-shadow: 0 1px 0 rgba(120, 80, 20, .25), inset 0 -2px 0 #E3A21A;
+}
 #helloDialog.gm .gm-rate-tabs button.gm-soon { opacity: .55; }
+html.vk-mode #helloDialog.gm .gm-rate-tabs::after {
+  content: "ТОП-100"; margin-left: auto; padding: 0 5px 0 8px;
+  font-size: 9.5px; font-weight: 800; color: #a5874a; letter-spacing: .2px; white-space: nowrap;
+}
 
 #helloDialog.gm .cab-rating-list {
-  flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: 2px 2px 0 0;
+  flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; padding: 0 2px 0 0;
   list-style: none; overflow-y: auto; overflow-x: hidden;
+  background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(190, 150, 80, .22) 33px 34px);
 }
 #helloDialog.gm .cab-rating-list::-webkit-scrollbar { width: 6px; }
 #helloDialog.gm .cab-rating-list::-webkit-scrollbar-thumb { background: rgba(180, 140, 70, .5); border-radius: 6px; }
 #helloDialog.gm .cab-rating-list::-webkit-scrollbar-track { background: transparent; }
 #helloDialog.gm .cab-rating-list li {
-  display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 2px;
-  border-bottom: 0; border-radius: 9px;
+  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 3px 0 1px;
+  border-bottom: 0; border-radius: 0;
 }
-#helloDialog.gm .cab-rating-list li:hover { background: rgba(255, 255, 255, .5); }
-#helloDialog.gm .cab-rating-pos { flex: 0 0 40px; width: 40px; text-align: center; font-size: 12px; font-weight: 800; color: #a5874a; font-variant-numeric: tabular-nums; }
-#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-pos { color: #E0A100; }
-#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-pos { color: #8a9199; }
-#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-pos { color: #C0762F; }
+#helloDialog.gm .cab-rating-list li:hover { background: rgba(255, 255, 255, .42); }
+#helloDialog.gm .cab-rating-pos {
+  flex: 0 0 27px; width: 27px; text-align: right; font-size: 11px; font-weight: 800;
+  color: #b08a4a; font-variant-numeric: tabular-nums;
+}
+#helloDialog.gm .cab-rating-pos::after { content: "."; }
+#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-pos { color: #D99A00; }
+#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-pos { color: #87909a; }
+#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-pos { color: #B96E27; }
 #helloDialog.gm .cab-rating-av {
   flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
   background-color: #F3DFAE; background-position: center; background-size: cover; background-repeat: no-repeat;
-  border: 2px solid #fff; box-shadow: 0 1px 2px rgba(120, 80, 20, .3);
+  border: 2px solid #fff; box-shadow: 0 1px 2px rgba(120, 80, 20, .38), 0 0 0 1px rgba(210, 170, 95, .55);
 }
 #helloDialog.gm .cab-rating-meta { flex: 1 1 auto; min-width: 0; }
 #helloDialog.gm .cab-rating-id {
-  font-size: 12.5px; font-weight: 800; color: #5a4014; line-height: 1.15;
+  font-size: 12px; font-weight: 800; color: #6b4a12; line-height: 1.15;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #helloDialog.gm .cab-rating-lvl {
   flex: 0 0 auto; min-width: 0; width: auto; height: auto; padding: 0; border-radius: 0; background: transparent;
-  font-size: 11.5px; font-weight: 800; color: #a5874a; line-height: 1;
+  font-size: 11.5px; font-weight: 800; color: #8a6a2a; line-height: 1; font-variant-numeric: tabular-nums;
 }
 #helloDialog.gm .cab-rating-lvl::before { content: "["; }
 #helloDialog.gm .cab-rating-lvl::after { content: "]"; }
-#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-lvl { color: #E0A100; }
-#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-lvl { color: #8a9199; }
-#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-lvl { color: #C0762F; }
-#helloDialog.gm .cab-rating-list li.is-green .cab-rating-lvl { color: #a5874a; }
+#helloDialog.gm .cab-rating-list li.is-gold .cab-rating-lvl { color: #C98A00; }
+#helloDialog.gm .cab-rating-list li.is-silver .cab-rating-lvl { color: #7f8891; }
+#helloDialog.gm .cab-rating-list li.is-bronze .cab-rating-lvl { color: #B06520; }
+#helloDialog.gm .cab-rating-list li.is-green .cab-rating-lvl { color: #8a6a2a; }
 #helloDialog.gm .cab-rating-list .cabinet-skin-empty {
-  display: block; padding: 18px 8px; text-align: center; font-size: 12.5px; font-weight: 700; color: #a5874a;
+  display: block; height: auto; padding: 18px 8px; text-align: center; font-size: 12.5px; font-weight: 700; color: #a5874a;
   background: transparent;
 }
+#helloDialog.gm .gm-rate-more {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 20px; margin: 0; padding: 0; border: 0; background: transparent;
+  color: #E39A16; cursor: pointer; line-height: 1;
+}
+#helloDialog.gm .gm-rate-more svg { width: 20px; height: 14px; display: block; filter: drop-shadow(0 1px 0 rgba(140, 85, 0, .35)); transition: transform .12s ease; }
+#helloDialog.gm .gm-rate-more:hover svg { transform: translateY(2px); }
 
 /* ---------- HUD снизу слева (декор) ---------- */
 #helloDialog.gm .gm-hud {
@@ -9452,6 +9477,58 @@ html.vk-mode #cabinet .cab-vk-card {
   #vkDocModal .vk-doc-box { height: 92vh; border-radius: 14px; }
 }
 
+/* Правовые ссылки живут в настройках, чтобы не перегружать главный экран */
+#helloDialog.gm .gm-settings-legal {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 6px;
+  margin-top: 11px; padding-top: 9px; border-top: 1px solid #E7D3A4;
+  font-size: 9.5px; font-weight: 700; line-height: 1.3; color: #a5874a; text-align: center;
+}
+#helloDialog.gm .gm-settings-legal a { color: #8a6a2a; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+#helloDialog.gm .gm-settings-legal a:hover { color: #2f7fe0; }
+
+/* Окно «Как играть?» */
+#gmHowTo {
+  position: fixed; inset: 0; z-index: 380; display: flex; align-items: center; justify-content: center;
+  padding: 14px; background: rgba(20, 35, 60, .58); backdrop-filter: blur(3px);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+#gmHowTo[hidden] { display: none !important; }
+#gmHowTo .gm-howto-box {
+  position: relative; width: min(410px, 100%); padding: 20px 20px 18px;
+  background: #FFF9E8; border: 2px solid #E9C36B; border-radius: 18px;
+  box-shadow: 0 7px 0 rgba(110, 75, 20, .16), 0 18px 40px rgba(20, 30, 50, .35);
+  color: #5a4014;
+}
+#gmHowTo .gm-howto-close {
+  position: absolute; top: 9px; right: 10px; width: 28px; height: 28px; padding: 0 0 2px;
+  border: 0; border-radius: 50%; background: #F3DFAE; color: #6b4a12;
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+#gmHowTo .gm-howto-close:hover { background: #EAD093; }
+#gmHowTo .gm-howto-title { margin: 0 0 12px; font-size: 21px; font-weight: 800; color: #6b4a12; line-height: 1.1; }
+#gmHowTo .gm-howto-list { display: flex; flex-direction: column; gap: 8px; }
+#gmHowTo .gm-howto-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px;
+  background: #F6E7BF; border: 1px solid #E3C27A; border-radius: 11px;
+}
+#gmHowTo .gm-howto-item > span {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #63B6FF, #2F86E8); color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 1; box-shadow: 0 2px 0 #1757A8;
+}
+#gmHowTo .gm-howto-item p { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: #6b4a12; }
+#gmHowTo .gm-howto-item b { font-weight: 800; color: #4a3410; }
+#gmHowTo .gm-howto-ok {
+  display: block; width: 170px; height: 40px; margin: 14px auto 0; padding: 0 14px 2px;
+  border: 0; border-radius: 11px; cursor: pointer;
+  background: url("./img/button_red.png") center / 100% 100% no-repeat;
+  color: #fff; font-size: 15px; font-weight: 800; line-height: 1;
+  text-shadow: 0 1px 1px rgba(70, 0, 0, .55); filter: drop-shadow(0 3px 4px rgba(90, 20, 10, .22));
+}
+#gmHowTo .gm-howto-ok:hover { filter: brightness(1.06) drop-shadow(0 3px 5px rgba(90, 20, 10, .28)); }
+#gmHowTo .gm-howto-ok:active { transform: translateY(2px); }
+
 /* Кнопка возврата в главное меню во время игры */
 #gmMenuBtn {
   position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 260; display: none;
@@ -9521,6 +9598,10 @@ html.vk-mode #cabinet .cab-vk-card {
   #helloDialog.gm .gm-coins { margin-top: 8px; }
   #helloDialog.gm .gm-age { top: 10px; right: 10px; }
   #helloDialog.gm .gm-right .gm-rate-head { padding-right: 40px; }
+  #helloDialog.gm .gm-rate-tabs::after {
+    content: "ТОП-100"; margin-left: auto; padding: 0 5px 0 8px;
+    font-size: 9.5px; font-weight: 800; color: #a5874a; letter-spacing: .2px; white-space: nowrap;
+  }
   #helloDialog.gm .gm-toast { position: fixed; bottom: 18px; }
 }
 </style>
@@ -9659,22 +9740,14 @@ html.vk-mode #cabinet .cab-vk-card {
         </button>
 
         <div class="gm-small-row">
-          <button type="button" class="gm-small gm-soon" data-soon="Обучение">Как играть?</button>
+          <button type="button" class="gm-small" id="gmHowToBtn">Как играть?</button>
           <a class="gm-small gm-support" href="mailto:ikometai@yandex.ru" title="Написать в поддержку: ikometai@yandex.ru">Техподдержка</a>
         </div>
         <button type="button" class="gm-vk-ad" id="gmVkRewardAd" hidden>Смотреть рекламу — +50 монет</button>
         <div class="gm-online" id="gmOnlineTotal" role="status" aria-live="polite" title="Всего в игре, в наблюдении и на всех серверах">
-          <span class="gm-online-dot" aria-hidden="true"></span>
           <span>Онлайн:</span>
           <b id="gmOnlineTotalValue">—</b>
         </div>
-        <nav class="gm-legal" aria-label="Правовая информация">
-          <a href="privacy.html" target="_blank" rel="noopener" data-vk-open>Политика конфиденциальности</a>
-          <span aria-hidden="true">·</span>
-          <a href="offer.html" target="_blank" rel="noopener" data-vk-open>Пользовательское соглашение</a>
-          <span aria-hidden="true">·</span>
-          <a href="rules.html" target="_blank" rel="noopener" data-vk-open>Правила игры</a>
-        </nav>
       </div>
     </section>
 
@@ -9690,6 +9763,9 @@ html.vk-mode #cabinet .cab-vk-card {
       <ul class="cab-rating-list" id="cabinetRatingList">
         <li class="cabinet-skin-empty" style="display:block">Загрузка…</li>
       </ul>
+      <button type="button" class="gm-rate-more" id="gmRateMore" aria-label="Прокрутить рейтинг вниз" title="Листать рейтинг">
+        <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2.5 L12 12.5 L22 2.5 L19.5 0.5 L12 8.5 L4.5 0.5 Z" fill="currentColor"/></svg>
+      </button>
     </section>
 
   </div>
@@ -9740,6 +9816,13 @@ html.vk-mode #cabinet .cab-vk-card {
       <div class="actions">
         <button type="button" class="btn btn-warning btn-spectate" id="spectate-btn" onclick="setSpect(); return false;">Наблюдать</button>
       </div>
+      <nav class="gm-settings-legal" aria-label="Правовая информация">
+        <a href="privacy.html" target="_blank" rel="noopener" data-vk-open>Политика конфиденциальности</a>
+        <span aria-hidden="true">·</span>
+        <a href="offer.html" target="_blank" rel="noopener" data-vk-open>Пользовательское соглашение</a>
+        <span aria-hidden="true">·</span>
+        <a href="rules.html" target="_blank" rel="noopener" data-vk-open>Правила игры</a>
+      </nav>
     </div>
   </div>
 
@@ -9756,6 +9839,20 @@ html.vk-mode #cabinet .cab-vk-card {
       <button type="button" id="vkDocClose" aria-label="Закрыть документ">×</button>
     </div>
     <iframe id="vkDocFrame" title="Документ" src="about:blank"></iframe>
+  </div>
+</div>
+
+<div id="gmHowTo" class="gm-howto" hidden role="dialog" aria-modal="true" aria-labelledby="gmHowToTitle">
+  <div class="gm-howto-box">
+    <button type="button" class="gm-howto-close" id="gmHowToClose" aria-label="Закрыть">×</button>
+    <div class="gm-howto-title" id="gmHowToTitle">Как играть?</div>
+    <div class="gm-howto-list">
+      <div class="gm-howto-item"><span>1</span><p><b>Двигайся за курсором.</b> На компьютере персонаж плывёт к мышке, на телефоне — к пальцу.</p></div>
+      <div class="gm-howto-item"><span>2</span><p><b>Собирай еду и шарики поменьше.</b> Чем больше масса, тем крупнее твой персонаж.</p></div>
+      <div class="gm-howto-item"><span>3</span><p><b>Пробел или Split</b> — разделиться на несколько клеток. <b>W или Eject</b> — выбросить немного массы.</p></div>
+      <div class="gm-howto-item"><span>4</span><p><b>Ешь соперников меньше себя</b> и поднимайся выше в рейтинге. Вирусы лучше обходить стороной.</p></div>
+    </div>
+    <button type="button" class="gm-howto-ok" id="gmHowToOk">Понятно</button>
   </div>
 </div>
 
@@ -9803,6 +9900,19 @@ html.vk-mode #cabinet .cab-vk-card {
       window.game.showOverlays(false);
     }
   });
+
+  // Окно «Как играть?»
+  var howTo = document.getElementById("gmHowTo");
+  function closeHowTo() { if (howTo) howTo.hidden = true; }
+  function openHowTo() { if (howTo) howTo.hidden = false; }
+  var howBtn = document.getElementById("gmHowToBtn");
+  var howClose = document.getElementById("gmHowToClose");
+  var howOk = document.getElementById("gmHowToOk");
+  if (howBtn) howBtn.addEventListener("click", openHowTo);
+  if (howClose) howClose.addEventListener("click", closeHowTo);
+  if (howOk) howOk.addEventListener("click", closeHowTo);
+  if (howTo) howTo.addEventListener("click", function (e) { if (e.target === howTo) closeHowTo(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHowTo(); });
 })();
 </script>
 
@@ -12490,6 +12600,16 @@ document.addEventListener('DOMContentLoaded', () => {
         $all(".cabinet-tab", el.root).forEach((btn) => {
             btn.addEventListener("click", () => setTab(btn.dataset.tab));
         });
+        const rateMore = document.getElementById("gmRateMore");
+        if (rateMore && el.ratingList) {
+            rateMore.addEventListener("click", () => {
+                const list = el.ratingList;
+                const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
+                const nextTop = atBottom ? 0 : Math.min(list.scrollTop + 170, list.scrollHeight);
+                if (typeof list.scrollTo === "function") list.scrollTo({ top: nextTop, behavior: "smooth" });
+                else list.scrollTop = nextTop;
+            });
+        }
         const logoutBtn = document.getElementById("cabLogoutBtn");
         if (logoutBtn) logoutBtn.addEventListener("click", logoutAccount);
         $all(".cab-inv-tab", el.root).forEach((btn) => {
