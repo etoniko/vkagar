@@ -80,8 +80,6 @@
         isVk = hasVkParams || (inFrame && fromVk);
         window.__VK_MODE__ = isVk;
         if (isVk) {
-            document.documentElement.classList.add("vk-mode");
-            document.title = "Агарио — онлайн-игра в шарики";
             if (window.vkBridge && typeof window.vkBridge.send === "function") {
                 try {
                     window.__vkBridgeInit = Promise.resolve(window.vkBridge.send("VKWebAppInit", {})).catch(function (err) {
@@ -9464,24 +9462,6 @@ body.gm-playing #gmStickers { display: flex; }
 /* ============================================================
    VK MINI APPS: бренд, возраст, документы, реклама, профиль VK
    ============================================================ */
-#helloDialog.gm .gm-vk-logo { display: none; }
-html.vk-mode #helloDialog.gm .gm-logo { display: none !important; }
-html.vk-mode #helloDialog.gm .gm-vk-logo {
-  position: absolute; left: 50%; top: -2px; transform: translateX(-50%); z-index: 6;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 230px; text-align: center; line-height: 1; pointer-events: none; user-select: none;
-}
-#helloDialog.gm .gm-vk-logo span {
-  font-size: 34px; font-weight: 900; letter-spacing: 1px; color: #ffd23f;
-  -webkit-text-stroke: 2px #b85c00; paint-order: stroke fill;
-  text-shadow: 0 3px 0 #8f3b00, 0 6px 8px rgba(60, 35, 5, .28);
-}
-#helloDialog.gm .gm-vk-logo small {
-  margin-top: 6px; padding: 3px 9px; border-radius: 999px;
-  background: #FFF7DF; border: 1.5px solid #E3C27A; color: #7a5a22;
-  font-size: 9.5px; font-weight: 800; letter-spacing: .3px; white-space: nowrap;
-}
-
 #helloDialog.gm .gm-age {
   position: absolute; top: 30px; right: 10px; z-index: 7;
   width: 30px; height: 30px; border-radius: 50%;
@@ -9817,10 +9797,6 @@ html.vk-mode #cabinet .cab-vk-card {
     position: relative; left: auto; top: auto; transform: none;
     display: block; width: 196px; max-width: 70%; margin: -4px auto 2px;
   }
-  html.vk-mode #helloDialog.gm .gm-vk-logo {
-    position: relative; left: auto; top: auto; transform: none;
-    margin: -2px auto 6px; width: auto;
-  }
   #helloDialog.gm #playnick { padding: 0 16px; }
   #helloDialog.gm .gm-online { position: static; left: auto; bottom: auto; transform: none; margin-top: 14px; }
   #helloDialog.gm #skinButton { width: 76px; height: 76px; }
@@ -9983,10 +9959,6 @@ html.vk-mode #cabinet .cab-vk-card {
     <!-- ЦЕНТР: скин, ник, сервер, старт -->
     <section id="mainui-play" class="gm-panel gm-center">
       <img class="gm-logo" src="./img/logo.png" alt="Голодные игры" draggable="false">
-      <div class="gm-vk-logo" aria-label="Агарио — онлайн-игра в шарики">
-        <span>АГАРИО</span>
-        <small>ОНЛАЙН-ИГРА В ШАРИКИ</small>
-      </div>
       <div class="gm-age" aria-label="Возрастное ограничение 12+" title="Для игроков 12 лет и старше">12+</div>
       <div id="playnick" class="gm-center-inner">
         <div class="gm-skin-row">
@@ -10823,16 +10795,7 @@ html.vk-mode #cabinet .cab-vk-card {
     wireViewEvents();
 
     // В VK-версии чат отключён: меньше пользовательского контента — проще модерация.
-    if (window.game) window.game.hideChat = true;
-    var chatCheckbox = document.getElementById("hideChat");
-    if (chatCheckbox) {
-      chatCheckbox.checked = true;
-      var chatOption = chatCheckbox.closest ? chatCheckbox.closest(".option") : null;
-      if (chatOption) chatOption.style.display = "none";
-    }
-
     var afterReady = function () {
-      loadVkUser();
       initRewardAd();
     };
     var ready = window.__vkBridgeInit;
@@ -11344,7 +11307,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let authWired = false;
 
     function isVkMode() {
-        return window.__VK_MODE__ === true;
+        // В VK Mini Apps доступны те же функции, что и на основном сайте — без ограничений.
+        return false;
     }
     function safeStorageGet(key) {
         try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
@@ -12203,13 +12167,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.accountName = state.vkName;
         state.accountAvatar = state.vkAvatar;
         window.__vkUser = data;
-
-        const nickField = document.getElementById("nick");
-        if (nickField && !nickField.value.trim()) {
-            const initial = last ? (" " + last.charAt(0) + ".") : "";
-            nickField.value = ((first || "Игрок") + initial).slice(0, 16).trim();
-            nickField.dispatchEvent(new Event("input", { bubbles: true }));
-        }
+        // Ник для игры не подставляем автоматически — игрок вводит его сам.
         updateXpUi(state.xp);
     }
 
