@@ -12385,6 +12385,12 @@ document.addEventListener('DOMContentLoaded', () => {
             "</li>";
     }
 
+    function firstLkSkinUrl() {
+        const nick = firstLkNick();
+        if (!nick) return "";
+        return skinUrlForNick(nick) || "";
+    }
+
     function ratingPinnedHtml(rows) {
         // Показываем строку только владельцу ЛК: вместо ника — ID личного кабинета.
         // Гости и VK-пользователи без ЛК в рейтинге себя не видят.
@@ -12394,7 +12400,8 @@ document.addEventListener('DOMContentLoaded', () => {
         found = (rows || []).find((p) => p && p.uid != null && String(p.uid) === uid) || null;
         const rank = found && found.position != null ? String(found.position) : "999+";
         const lvl = Math.max(1, getLevel(state.xp || 0));
-        let av = state.accountAvatar || SKIN_FALLBACK;
+        // Аватар — скин первого личного ника из ЛК; если скина ещё нет, обычный аватар аккаунта.
+        let av = firstLkSkinUrl() || state.accountAvatar || SKIN_FALLBACK;
         if (!/^https?:\/\//i.test(av)) av = SKIN_FALLBACK;
         return '<li class="gm-rate-pinned' + (found ? " is-in-top" : "") + '" title="' +
             (found ? "Ваше место в топ-100" : "Вас нет в топ-100") + '">' +
@@ -12404,7 +12411,7 @@ document.addEventListener('DOMContentLoaded', () => {
             '<span class="cab-rating-id">ID ' + escapeHtml(uid) + "</span>" +
             '<span class="cab-rating-lvl">' + lvl + "</span>" +
             "</div>" +
-            '<div class="cab-rating-score">0</div>' +
+            '<div class="cab-rating-score">' + formatRatingScore(state.xp || 0) + "</div>" +
             "</li>";
     }
 
@@ -12730,8 +12737,10 @@ document.addEventListener('DOMContentLoaded', () => {
             state.nicknames = Array.isArray(data?.nicknames) ? data.nicknames : [];
             renderInventory();
             updateMenuAvatar();
+            refreshRatingPinned();
             Promise.all([ensureSkinMap(), ensurePerkLists()]).then(() => {
                 updateMenuAvatar();
+                refreshRatingPinned();
                 if (el.root?.classList.contains("is-open") && state.tab === "profile") {
                     state._invRendered = false;
                     renderInventory();
