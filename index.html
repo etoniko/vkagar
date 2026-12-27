@@ -5404,12 +5404,29 @@ setSpect() {
         const box = document.querySelector("#disconnected");
         if (box) box.style.display = "none";
     }
-    showDisconnected() {
+    formatBanDuration(sec) {
+        sec = Math.max(0, sec | 0);
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor(sec % 3600 / 60);
+        const s = sec % 60;
+        if (h > 0) return `${h}ч ${m}м`;
+        if (m > 0) return `${m}м ${s}с`;
+        return `${s}с`;
+    }
+    showDisconnected(title, message, hideReconnect) {
         this.disconnectedVisible = true;
         const box = document.querySelector("#disconnected");
         const connecting = document.querySelector("#connecting");
         if (connecting) connecting.style.display = "none";
-        if (box) box.style.display = "block";
+        if (box) {
+            const h2 = box.querySelector("h2");
+            const status = box.querySelector("#disconnect-status");
+            const btn = box.querySelector("#reconnect-btn");
+            if (h2) h2.textContent = title || "Соединение потеряно";
+            if (status) status.textContent = message || "Соединение потеряно.";
+            if (btn) btn.style.display = hideReconnect ? "none" : "";
+            box.style.display = "block";
+        }
         this.updateBackgroundVisibility();
     }
     clearGameState() {
@@ -5660,9 +5677,15 @@ setSpect() {
             this.wsClosingIntentional = false;
             return;
         }
-        if (!this.wasEverConnected || !this.connectShown) return;
+        if (!this.connectShown) return;
         this.clearGameState();
-        this.showDisconnected();
+        const title = this._pendingDisconnectTitle;
+        const message = this._pendingDisconnectMessage;
+        const hideReconnect = !!this._pendingHideReconnect;
+        this._pendingDisconnectTitle = null;
+        this._pendingDisconnectMessage = null;
+        this._pendingHideReconnect = false;
+        this.showDisconnected(title, message, hideReconnect);
     }
     onWsMessage(msg) {
         this.handleWsMessage(new DataView(msg.data));
@@ -5811,6 +5834,32 @@ setSpect() {
                 const stickerAction = msg.getUint8(offset++);
                 this.applyStickerPacket(stickerPlayerId, stickerId, stickerAction === 1);
                 break;
+            case 91: {
+                const banRemaining = msg.getUint32(offset, true);
+                offset += 4;
+                this._pendingDisconnectTitle = "Доступ заблокирован";
+                this._pendingDisconnectMessage = "Осталось: " + this.formatBanDuration(banRemaining);
+                this._pendingHideReconnect = true;
+                break;
+            }
+            case 92:
+            case 93: {
+                this._pendingHideReconnect = false;
+                if (messageType === 92) {
+                    this._pendingDisconnectTitle = "Превышен лимит подключений";
+                    this._pendingDisconnectMessage = "Превышено количество подключений с вашего IP.";
+                } else {
+                    this._pendingDisconnectTitle = "Сервер заполнен";
+                    this._pendingDisconnectMessage = "Слоты заполнены.";
+                }
+                break;
+            }
+            case 95: {
+                this._pendingDisconnectTitle = "Соединение закрыто";
+                this._pendingDisconnectMessage = "Сервер перезагрузился.";
+                this._pendingHideReconnect = false;
+                break;
+            }
         }
     }
     addChat(view, offset) {
@@ -9884,6 +9933,19 @@ html.vk-mode #cabinet .cab-vk-card {
 }
 #reconnect-btn:hover { filter: brightness(1.06); }
 #reconnect-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1757A8, inset 0 1px 0 rgba(255, 255, 255, .4); }
+</style>
+<style>
+/* Disconnected / limit banner — cream + gold theme */
+#disconnect-status {
+    margin-bottom: 18px;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+#disconnected #reconnect-btn {
+    position: relative;
+    top: 0;
+    margin-top: 4px;
+}
 </style>
 </head>
 <body>
